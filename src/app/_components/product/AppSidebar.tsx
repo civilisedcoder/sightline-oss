@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { activeNavHref, moduleForPath } from "@/lib/modules/registry";
+import { eeFeatureForPath } from "@/lib/licensing/features";
+import { IS_ENTERPRISE_BUILD } from "@/app/_components/plugins/EeSlot";
+import { Logo } from "./Logo";
+import { ModuleSwitcher } from "./ModuleSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
+
+/** Enterprise pages (see EE_CATALOG) are only linked from builds that include ee/. */
+const inThisBuild = (href: string) => IS_ENTERPRISE_BUILD || eeFeatureForPath(href) === null;
+
+/** Sidebar for the authenticated app: module switcher, then the module's own nav. */
+export function AppSidebar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const mod = moduleForPath(pathname);
+  const activeHref = mod ? activeNavHref(mod, pathname) : null;
+  const [me, setMe] = useState<{ role: string; email?: string; via?: string } | null>(null);
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setMe)
+      .catch(() => setMe(null));
+  }, []);
+  return (
+    <aside className="sidebar">
+      <Link href="/app" className="sidebar-brand">
+        <Logo />
+      </Link>
+      <ModuleSwitcher current={mod?.id ?? "home"} />
+      {mod && (
+        <nav aria-label={`${mod.name} navigation`}>
+          <p className="side-heading">{mod.name}</p>
+          <ul>
+            {mod.nav.filter((item) => inThisBuild(item.href)).map((item) => {
+              const active = item.href === activeHref;
+              return (
+                <li key={item.href}>
+                  <Link href={item.href} className={active ? "side-link active" : "side-link"} aria-current={active ? "page" : undefined}>
+                    <span className="side-icon" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
+      <div className="sidebar-foot">
+        {inThisBuild("/ask") && (
+          <Link href="/ask" className={pathname === "/ask" ? "side-link active" : "side-link"} aria-current={pathname === "/ask" ? "page" : undefined}>
+            <span className="side-icon" aria-hidden="true">?</span>Ask Sightline
+          </Link>
+        )}
+        <Link href="/docs" className="side-link">Documentation</Link>
+        <Link href="/setup?pick=1" className={pathname === "/setup" ? "side-link active" : "side-link"} aria-current={pathname === "/setup" ? "page" : undefined}>
+          <span className="side-icon" aria-hidden="true">✚</span>Set up a module
+        </Link>
+        {me?.role === "admin" && (
+          <Link href="/admin" className={pathname.startsWith("/admin") ? "side-link active" : "side-link"} aria-current={pathname.startsWith("/admin") ? "page" : undefined}>
+            <span className="side-icon" aria-hidden="true">⚙</span>Admin
+          </Link>
+        )}
+        {me?.via === "password" && (
+          <Link href="/account" className={pathname === "/account" ? "side-link active" : "side-link"} aria-current={pathname === "/account" ? "page" : undefined}>
+            <span className="side-icon" aria-hidden="true">☺</span>Your account
+          </Link>
+        )}
+        {me && (
+          <p className="muted small">
+            {me.email ?? "Local admin"} · {me.role}
+          </p>
+        )}
+        <button
+          type="button"
+          className="link-button small"
+          onClick={() => {
+            void fetch("/api/auth/logout", { method: "POST" }).finally(() => {
+              router.push("/login");
+              router.refresh();
+            });
+          }}
+        >
+          Log out
+        </button>
+        <ThemeToggle />
+      </div>
+    </aside>
+  );
+}

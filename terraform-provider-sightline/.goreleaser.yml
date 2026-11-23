@@ -1,0 +1,77 @@
+# HashiCorp-compatible Terraform provider release (adapted for this monorepo).
+# Official scaffolding: https://github.com/hashicorp/terraform-provider-scaffolding-framework
+#
+# Asset versions come from PROVIDER_VERSION (e.g. 0.1.0), not the git tag. The
+# monorepo tags releases as terraform-provider-sightline/vX.Y.Z; GoReleaser's
+# built-in monorepo tag_prefix support is Pro-only, so the workflow strips the
+# prefix and exports PROVIDER_VERSION before invoking this file.
+# Visit https://goreleaser.com for documentation on how to customize this
+# behavior.
+version: 2
+project_name: terraform-provider-sightline
+before:
+  hooks:
+    - go mod tidy
+builds:
+  - env:
+      # goreleaser does not work with CGO, it could also complicate
+      # usage by users in CI/CD systems like HCP Terraform where
+      # they are unable to install libraries.
+      - CGO_ENABLED=0
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    flags:
+      - -trimpath
+    ldflags:
+      - "-s -w -X main.version={{ .Env.PROVIDER_VERSION }} -X main.commit={{ .Commit }}"
+    goos:
+      - freebsd
+      - windows
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - "386"
+      - arm
+      - arm64
+      - s390x
+    ignore:
+      - goos: darwin
+        goarch: "386"
+      - goos: darwin
+        goarch: s390x
+      - goos: freebsd
+        goarch: s390x
+      - goos: windows
+        goarch: arm
+      - goos: windows
+        goarch: s390x
+    binary: "{{ .ProjectName }}_v{{ .Env.PROVIDER_VERSION }}"
+archives:
+  - formats:
+      - zip
+    name_template: "{{ .ProjectName }}_{{ .Env.PROVIDER_VERSION }}_{{ .Os }}_{{ .Arch }}"
+checksum:
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: "{{ .ProjectName }}_{{ .Env.PROVIDER_VERSION }}_manifest.json"
+  name_template: "{{ .ProjectName }}_{{ .Env.PROVIDER_VERSION }}_SHA256SUMS"
+  algorithm: sha256
+signs:
+  - artifacts: checksum
+    args:
+      # if you are using this in a GitHub action or some other automated pipeline, you
+      # need to pass the batch flag to indicate its not interactive.
+      - "--batch"
+      - "--local-user"
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - "--output"
+      - "${signature}"
+      - "--detach-sign"
+      - "${artifact}"
+release:
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: "{{ .ProjectName }}_{{ .Env.PROVIDER_VERSION }}_manifest.json"
+  name_template: "terraform-provider-sightline v{{ .Env.PROVIDER_VERSION }}"
+changelog:
+  disable: true

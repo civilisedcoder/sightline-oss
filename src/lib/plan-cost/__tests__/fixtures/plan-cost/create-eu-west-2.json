@@ -1,0 +1,829 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.9.8",
+ "variables": {
+  "region": {
+   "value": "eu-west-2"
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "aws_cloudwatch_log_group.app",
+   "mode": "managed",
+   "type": "aws_cloudwatch_log_group",
+   "name": "app",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "kms_key_id": null,
+     "name": "/app/web",
+     "region": "eu-west-2",
+     "retention_in_days": 30,
+     "skip_destroy": false,
+     "tags": null
+    },
+    "after_unknown": {
+     "arn": true,
+     "deletion_protection_enabled": true,
+     "id": true,
+     "log_group_class": true,
+     "name_prefix": true,
+     "tags_all": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "tags_all": {}
+    }
+   }
+  },
+  {
+   "address": "aws_db_instance.db",
+   "mode": "managed",
+   "type": "aws_db_instance",
+   "name": "db",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "allocated_storage": 100,
+     "allow_major_version_upgrade": null,
+     "apply_immediately": false,
+     "auto_minor_version_upgrade": true,
+     "blue_green_update": [],
+     "copy_tags_to_snapshot": false,
+     "custom_iam_instance_profile": null,
+     "customer_owned_ip_enabled": null,
+     "dedicated_log_volume": false,
+     "delete_automated_backups": true,
+     "deletion_protection": null,
+     "domain": null,
+     "domain_auth_secret_arn": null,
+     "domain_dns_ips": null,
+     "domain_iam_role_name": null,
+     "domain_ou": null,
+     "enabled_cloudwatch_logs_exports": null,
+     "engine": "postgres",
+     "final_snapshot_identifier": null,
+     "iam_database_authentication_enabled": null,
+     "identifier": "app",
+     "instance_class": "db.m5.large",
+     "manage_master_user_password": null,
+     "max_allocated_storage": null,
+     "monitoring_interval": 0,
+     "multi_az": true,
+     "password": "REDACTED",
+     "password_wo": null,
+     "password_wo_version": null,
+     "performance_insights_enabled": false,
+     "publicly_accessible": false,
+     "region": "eu-west-2",
+     "replicate_source_db": null,
+     "restore_to_point_in_time": [],
+     "s3_import": [],
+     "skip_final_snapshot": true,
+     "storage_encrypted": null,
+     "storage_type": "gp3",
+     "tags": null,
+     "timeouts": null,
+     "upgrade_storage_config": null,
+     "username": "app",
+     "warning_event_categories": null
+    },
+    "after_unknown": {
+     "address": true,
+     "arn": true,
+     "availability_zone": true,
+     "backup_retention_period": true,
+     "backup_target": true,
+     "backup_window": true,
+     "blue_green_update": [],
+     "ca_cert_identifier": true,
+     "character_set_name": true,
+     "database_insights_mode": true,
+     "db_name": true,
+     "db_subnet_group_name": true,
+     "domain_fqdn": true,
+     "endpoint": true,
+     "engine_lifecycle_support": true,
+     "engine_version": true,
+     "engine_version_actual": true,
+     "hosted_zone_id": true,
+     "id": true,
+     "identifier_prefix": true,
+     "iops": true,
+     "kms_key_id": true,
+     "latest_restorable_time": true,
+     "license_model": true,
+     "listener_endpoint": true,
+     "maintenance_window": true,
+     "master_user_secret": true,
+     "master_user_secret_kms_key_id": true,
+     "monitoring_role_arn": true,
+     "multi_tenant": true,
+     "nchar_character_set_name": true,
+     "network_type": true,
+     "option_group_name": true,
+     "parameter_group_name": true,
+     "performance_insights_kms_key_id": true,
+     "performance_insights_retention_period": true,
+     "port": true,
+     "replica_mode": true,
+     "replicas": true,
+     "resource_id": true,
+     "restore_to_point_in_time": [],
+     "s3_import": [],
+     "snapshot_identifier": true,
+     "status": true,
+     "storage_throughput": true,
+     "tags_all": true,
+     "timezone": true,
+     "upgrade_rollout_order": true,
+     "vpc_security_group_ids": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "blue_green_update": [],
+     "listener_endpoint": [],
+     "master_user_secret": [],
+     "password": true,
+     "password_wo": true,
+     "replicas": [],
+     "restore_to_point_in_time": [],
+     "s3_import": [],
+     "tags_all": {},
+     "vpc_security_group_ids": []
+    }
+   }
+  },
+  {
+   "address": "aws_ebs_volume.data",
+   "mode": "managed",
+   "type": "aws_ebs_volume",
+   "name": "data",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "availability_zone": "eu-west-2a",
+     "final_snapshot": false,
+     "iops": 6000,
+     "multi_attach_enabled": null,
+     "outpost_arn": null,
+     "region": "eu-west-2",
+     "size": 200,
+     "tags": null,
+     "timeouts": null,
+     "type": "gp3",
+     "volume_initialization_rate": null
+    },
+    "after_unknown": {
+     "arn": true,
+     "create_time": true,
+     "encrypted": true,
+     "id": true,
+     "kms_key_id": true,
+     "snapshot_id": true,
+     "tags_all": true,
+     "throughput": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "tags_all": {}
+    }
+   }
+  },
+  {
+   "address": "aws_instance.web",
+   "mode": "managed",
+   "type": "aws_instance",
+   "name": "web",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "ami": "ami-0example",
+     "credit_specification": [],
+     "force_destroy": false,
+     "get_password_data": false,
+     "hibernation": null,
+     "instance_type": "m5.large",
+     "launch_template": [],
+     "region": "eu-west-2",
+     "root_block_device": [
+      {
+       "delete_on_termination": true,
+       "tags": null,
+       "volume_size": 30,
+       "volume_type": "gp3"
+      }
+     ],
+     "source_dest_check": true,
+     "tags": null,
+     "timeouts": null,
+     "user_data": null,
+     "user_data_replace_on_change": false,
+     "volume_tags": null
+    },
+    "after_unknown": {
+     "arn": true,
+     "associate_public_ip_address": true,
+     "availability_zone": true,
+     "capacity_reservation_specification": true,
+     "cpu_options": true,
+     "credit_specification": [],
+     "disable_api_stop": true,
+     "disable_api_termination": true,
+     "ebs_block_device": true,
+     "ebs_optimized": true,
+     "enable_primary_ipv6": true,
+     "enclave_options": true,
+     "ephemeral_block_device": true,
+     "host_id": true,
+     "host_resource_group_arn": true,
+     "iam_instance_profile": true,
+     "id": true,
+     "instance_initiated_shutdown_behavior": true,
+     "instance_lifecycle": true,
+     "instance_market_options": true,
+     "instance_state": true,
+     "ipv6_address_count": true,
+     "ipv6_addresses": true,
+     "key_name": true,
+     "launch_template": [],
+     "maintenance_options": true,
+     "metadata_options": true,
+     "monitoring": true,
+     "network_interface": true,
+     "outpost_arn": true,
+     "password_data": true,
+     "placement_group": true,
+     "placement_group_id": true,
+     "placement_partition_number": true,
+     "primary_network_interface": true,
+     "primary_network_interface_id": true,
+     "private_dns": true,
+     "private_dns_name_options": true,
+     "private_ip": true,
+     "public_dns": true,
+     "public_ip": true,
+     "root_block_device": [
+      {
+       "device_name": true,
+       "encrypted": true,
+       "iops": true,
+       "kms_key_id": true,
+       "tags_all": true,
+       "throughput": true,
+       "volume_id": true
+      }
+     ],
+     "secondary_network_interface": true,
+     "secondary_private_ips": true,
+     "security_groups": true,
+     "spot_instance_request_id": true,
+     "subnet_id": true,
+     "tags_all": true,
+     "tenancy": true,
+     "user_data_base64": true,
+     "vpc_security_group_ids": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "capacity_reservation_specification": [],
+     "cpu_options": [],
+     "credit_specification": [],
+     "ebs_block_device": [],
+     "enclave_options": [],
+     "ephemeral_block_device": [],
+     "instance_market_options": [],
+     "ipv6_addresses": [],
+     "launch_template": [],
+     "maintenance_options": [],
+     "metadata_options": [],
+     "network_interface": [],
+     "primary_network_interface": [],
+     "private_dns_name_options": [],
+     "root_block_device": [
+      {
+       "tags_all": {}
+      }
+     ],
+     "secondary_network_interface": [],
+     "secondary_private_ips": [],
+     "security_groups": [],
+     "tags_all": {},
+     "vpc_security_group_ids": []
+    }
+   }
+  },
+  {
+   "address": "aws_lambda_function.fn",
+   "mode": "managed",
+   "type": "aws_lambda_function",
+   "name": "fn",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "capacity_provider_config": [],
+     "code_signing_config_arn": null,
+     "dead_letter_config": [],
+     "description": null,
+     "durable_config": [],
+     "environment": [],
+     "file_system_config": [],
+     "filename": "fn.zip",
+     "function_name": "x",
+     "handler": "index.handler",
+     "image_config": [],
+     "image_uri": null,
+     "kms_key_arn": null,
+     "layers": null,
+     "memory_size": 128,
+     "package_type": "Zip",
+     "publish": false,
+     "publish_to": null,
+     "region": "eu-west-2",
+     "replace_security_groups_on_destroy": null,
+     "replacement_security_group_ids": null,
+     "reserved_concurrent_executions": -1,
+     "role": "example-lambda-role",
+     "runtime": "nodejs20.x",
+     "s3_bucket": null,
+     "s3_key": null,
+     "s3_object_version": null,
+     "skip_destroy": false,
+     "snap_start": [],
+     "source_kms_key_arn": null,
+     "tags": null,
+     "tenancy_config": [],
+     "timeout": 3,
+     "timeouts": null,
+     "use_resource_timeout_for_propagation": null,
+     "vpc_config": []
+    },
+    "after_unknown": {
+     "architectures": true,
+     "arn": true,
+     "capacity_provider_config": [],
+     "code_sha256": true,
+     "dead_letter_config": [],
+     "durable_config": [],
+     "environment": [],
+     "ephemeral_storage": true,
+     "file_system_config": [],
+     "id": true,
+     "image_config": [],
+     "invoke_arn": true,
+     "last_modified": true,
+     "logging_config": true,
+     "qualified_arn": true,
+     "qualified_invoke_arn": true,
+     "response_streaming_invoke_arn": true,
+     "signing_job_arn": true,
+     "signing_profile_version_arn": true,
+     "snap_start": [],
+     "source_code_hash": true,
+     "source_code_size": true,
+     "tags_all": true,
+     "tenancy_config": [],
+     "tracing_config": true,
+     "version": true,
+     "vpc_config": []
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "architectures": [],
+     "capacity_provider_config": [],
+     "dead_letter_config": [],
+     "durable_config": [],
+     "environment": [],
+     "ephemeral_storage": [],
+     "file_system_config": [],
+     "image_config": [],
+     "logging_config": [],
+     "snap_start": [],
+     "tags_all": {},
+     "tenancy_config": [],
+     "tracing_config": [],
+     "vpc_config": []
+    }
+   }
+  },
+  {
+   "address": "aws_nat_gateway.nat",
+   "mode": "managed",
+   "type": "aws_nat_gateway",
+   "name": "nat",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "allocation_id": "eipalloc-0example",
+     "availability_zone_address": [],
+     "connectivity_type": "public",
+     "region": "eu-west-2",
+     "subnet_id": "subnet-0example",
+     "tags": null,
+     "timeouts": null
+    },
+    "after_unknown": {
+     "association_id": true,
+     "auto_provision_zones": true,
+     "auto_scaling_ips": true,
+     "availability_mode": true,
+     "availability_zone_address": [],
+     "id": true,
+     "network_interface_id": true,
+     "private_ip": true,
+     "public_ip": true,
+     "regional_nat_gateway_address": true,
+     "regional_nat_gateway_auto_mode": true,
+     "route_table_id": true,
+     "secondary_allocation_ids": true,
+     "secondary_private_ip_address_count": true,
+     "secondary_private_ip_addresses": true,
+     "tags_all": true,
+     "vpc_id": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "availability_zone_address": [],
+     "regional_nat_gateway_address": [],
+     "secondary_allocation_ids": [],
+     "secondary_private_ip_addresses": [],
+     "tags_all": {}
+    }
+   }
+  },
+  {
+   "address": "aws_security_group.sg",
+   "mode": "managed",
+   "type": "aws_security_group",
+   "name": "sg",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "description": "Managed by Terraform",
+     "name": "web",
+     "region": "eu-west-2",
+     "revoke_rules_on_delete": false,
+     "tags": null,
+     "timeouts": null
+    },
+    "after_unknown": {
+     "arn": true,
+     "egress": true,
+     "id": true,
+     "ingress": true,
+     "name_prefix": true,
+     "owner_id": true,
+     "tags_all": true,
+     "vpc_id": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "egress": [],
+     "ingress": [],
+     "tags_all": {}
+    }
+   }
+  },
+  {
+   "address": "module.child.aws_ebs_volume.logs[0]",
+   "module_address": "module.child",
+   "mode": "managed",
+   "type": "aws_ebs_volume",
+   "name": "logs",
+   "index": 0,
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "availability_zone": "eu-west-2b",
+     "final_snapshot": false,
+     "multi_attach_enabled": null,
+     "outpost_arn": null,
+     "region": "eu-west-2",
+     "size": 50,
+     "tags": null,
+     "timeouts": null,
+     "volume_initialization_rate": null
+    },
+    "after_unknown": {
+     "arn": true,
+     "create_time": true,
+     "encrypted": true,
+     "id": true,
+     "iops": true,
+     "kms_key_id": true,
+     "snapshot_id": true,
+     "tags_all": true,
+     "throughput": true,
+     "type": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "tags_all": {}
+    }
+   }
+  },
+  {
+   "address": "module.child.aws_ebs_volume.logs[1]",
+   "module_address": "module.child",
+   "mode": "managed",
+   "type": "aws_ebs_volume",
+   "name": "logs",
+   "index": 1,
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "availability_zone": "eu-west-2b",
+     "final_snapshot": false,
+     "multi_attach_enabled": null,
+     "outpost_arn": null,
+     "region": "eu-west-2",
+     "size": 50,
+     "tags": null,
+     "timeouts": null,
+     "volume_initialization_rate": null
+    },
+    "after_unknown": {
+     "arn": true,
+     "create_time": true,
+     "encrypted": true,
+     "id": true,
+     "iops": true,
+     "kms_key_id": true,
+     "snapshot_id": true,
+     "tags_all": true,
+     "throughput": true,
+     "type": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "tags_all": {}
+    }
+   }
+  }
+ ],
+ "configuration": {
+  "provider_config": {
+   "aws": {
+    "name": "aws",
+    "full_name": "registry.terraform.io/hashicorp/aws",
+    "version_constraint": "~> 6.0",
+    "expressions": {
+     "access_key": {
+      "constant_value": "fake"
+     },
+     "region": {
+      "references": [
+       "var.region"
+      ]
+     },
+     "secret_key": {
+      "constant_value": "fake"
+     },
+     "skip_credentials_validation": {
+      "constant_value": true
+     },
+     "skip_metadata_api_check": {
+      "constant_value": true
+     },
+     "skip_region_validation": {
+      "constant_value": true
+     },
+     "skip_requesting_account_id": {
+      "constant_value": true
+     }
+    }
+   }
+  },
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_cloudwatch_log_group.app",
+     "mode": "managed",
+     "type": "aws_cloudwatch_log_group",
+     "name": "app",
+     "provider_config_key": "aws",
+     "expressions": {
+      "name": {
+       "constant_value": "/app/web"
+      },
+      "retention_in_days": {
+       "constant_value": 30
+      }
+     },
+     "schema_version": 0
+    },
+    {
+     "address": "aws_db_instance.db",
+     "mode": "managed",
+     "type": "aws_db_instance",
+     "name": "db",
+     "provider_config_key": "aws",
+     "expressions": {
+      "allocated_storage": {
+       "constant_value": 100
+      },
+      "engine": {
+       "constant_value": "postgres"
+      },
+      "identifier": {
+       "constant_value": "app"
+      },
+      "instance_class": {
+       "constant_value": "db.m5.large"
+      },
+      "multi_az": {
+       "constant_value": true
+      },
+      "password": {
+       "constant_value": "REDACTED"
+      },
+      "skip_final_snapshot": {
+       "constant_value": true
+      },
+      "storage_type": {
+       "constant_value": "gp3"
+      },
+      "username": {
+       "constant_value": "app"
+      }
+     },
+     "schema_version": 2
+    },
+    {
+     "address": "aws_ebs_volume.data",
+     "mode": "managed",
+     "type": "aws_ebs_volume",
+     "name": "data",
+     "provider_config_key": "aws",
+     "expressions": {
+      "availability_zone": {
+       "constant_value": "eu-west-2a"
+      },
+      "iops": {
+       "constant_value": 6000
+      },
+      "size": {
+       "constant_value": 200
+      },
+      "type": {
+       "constant_value": "gp3"
+      }
+     },
+     "schema_version": 0
+    },
+    {
+     "address": "aws_instance.web",
+     "mode": "managed",
+     "type": "aws_instance",
+     "name": "web",
+     "provider_config_key": "aws",
+     "expressions": {
+      "ami": {
+       "constant_value": "ami-0example"
+      },
+      "instance_type": {
+       "constant_value": "m5.large"
+      },
+      "root_block_device": [
+       {
+        "volume_size": {
+         "constant_value": 30
+        },
+        "volume_type": {
+         "constant_value": "gp3"
+        }
+       }
+      ]
+     },
+     "schema_version": 2
+    },
+    {
+     "address": "aws_lambda_function.fn",
+     "mode": "managed",
+     "type": "aws_lambda_function",
+     "name": "fn",
+     "provider_config_key": "aws",
+     "expressions": {
+      "filename": {
+       "constant_value": "fn.zip"
+      },
+      "function_name": {
+       "constant_value": "x"
+      },
+      "handler": {
+       "constant_value": "index.handler"
+      },
+      "role": {
+       "constant_value": "REDACTED"
+      },
+      "runtime": {
+       "constant_value": "nodejs20.x"
+      }
+     },
+     "schema_version": 0
+    },
+    {
+     "address": "aws_nat_gateway.nat",
+     "mode": "managed",
+     "type": "aws_nat_gateway",
+     "name": "nat",
+     "provider_config_key": "aws",
+     "expressions": {
+      "allocation_id": {
+       "constant_value": "eipalloc-0example"
+      },
+      "subnet_id": {
+       "constant_value": "subnet-0example"
+      }
+     },
+     "schema_version": 0
+    },
+    {
+     "address": "aws_security_group.sg",
+     "mode": "managed",
+     "type": "aws_security_group",
+     "name": "sg",
+     "provider_config_key": "aws",
+     "expressions": {
+      "name": {
+       "constant_value": "web"
+      }
+     },
+     "schema_version": 1
+    }
+   ],
+   "module_calls": {
+    "child": {
+     "source": "./child",
+     "module": {
+      "resources": [
+       {
+        "address": "aws_ebs_volume.logs",
+        "mode": "managed",
+        "type": "aws_ebs_volume",
+        "name": "logs",
+        "provider_config_key": "aws",
+        "expressions": {
+         "availability_zone": {
+          "constant_value": "eu-west-2b"
+         },
+         "size": {
+          "constant_value": 50
+         }
+        },
+        "schema_version": 0,
+        "count_expression": {
+         "constant_value": 2
+        }
+       }
+      ]
+     }
+    }
+   },
+   "variables": {
+    "region": {
+     "default": "eu-west-2"
+    }
+   }
+  }
+ },
+ "applyable": true,
+ "complete": true,
+ "errored": false
+}

@@ -1,0 +1,136 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Sightline network flow cost (opt-in): READ-ONLY permissions for the Sightline
+  role to read VPC topology and the VPC Flow Logs you already deliver (Athena
+  table, CloudWatch Logs groups or S3). Creates one managed policy and nothing
+  else: no flow logs, tables, buckets or workgroups. Deploy in each account and
+  Region whose flow logs Sightline should read.
+
+Parameters:
+  SightlineRoleName:
+    Type: String
+    Default: ""
+    Description: Existing Sightline read-only role to attach the policy to (empty = attach the exported policy yourself).
+  FlowLogGroupPattern:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[.\\-_/#A-Za-z0-9*]{0,512}$"
+    Description: >-
+      CloudWatch Logs group name or pattern holding flow logs (for example /vpc/flow-logs or
+      /vpc/*). Empty = no Logs Insights access.
+  FlowLogBucket:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[a-z0-9.-]{0,63}$"
+    Description: >-
+      S3 bucket the flow logs are delivered to (S3 or Athena source). Empty = no S3 access.
+      Only objects under AWSLogs/<this account>/vpcflowlogs/ (or the Hive-style equivalent) are readable.
+  AthenaWorkgroup:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[A-Za-z0-9._-]{0,128}$"
+    Description: >-
+      Athena workgroup for the flow-log table (Athena source). Reusing sightline-cur from the CUR
+      stack is fine: its results location is already writable by the CUR policy. Empty = no Athena access.
+  FlowLogGlueDatabase:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[a-z0-9_]{0,128}$"
+    Description: Glue database holding the flow-log table (Athena source).
+
+Conditions:
+  AttachToRole: !Not [!Equals [!Ref SightlineRoleName, ""]]
+  Insights: !Not [!Equals [!Ref FlowLogGroupPattern, ""]]
+  Bucket: !Not [!Equals [!Ref FlowLogBucket, ""]]
+  Athena: !And [!Not [!Equals [!Ref AthenaWorkgroup, ""]], !Not [!Equals [!Ref FlowLogGlueDatabase, ""]]]
+
+Resources:
+  SightlineNetworkFlowReadPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Sightline network flow cost - read-only VPC topology and VPC Flow Logs
+      Roles: !If [AttachToRole, [!Ref SightlineRoleName], !Ref AWS::NoValue]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # Describe/Get calls have no resource-level permissions.
+          - Sid: NetworkTopologyRead
+            Effect: Allow
+            Action:
+              - ec2:DescribeNetworkInterfaces
+              - ec2:DescribeSubnets
+              - ec2:DescribeRouteTables
+              - ec2:DescribeNatGateways
+              - ec2:DescribeVpcEndpoints
+              - ec2:DescribeFlowLogs
+              - ec2:DescribeManagedPrefixLists
+              - ec2:GetManagedPrefixListEntries
+            Resource: "*"
+          - !If
+            - Insights
+            - Sid: FlowLogsInsightsQuery
+              Effect: Allow
+              Action: logs:StartQuery
+              Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${FlowLogGroupPattern}"
+            - !Ref AWS::NoValue
+          - !If
+            - Insights
+            - Sid: FlowLogsInsightsResults
+              Effect: Allow
+              Action: [logs:GetQueryResults, logs:StopQuery]
+              Resource: "*"
+            - !Ref AWS::NoValue
+          - !If
+            - Bucket
+            - Sid: FlowLogsList
+              Effect: Allow
+              Action: s3:ListBucket
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${FlowLogBucket}"
+              Condition:
+                StringLike:
+                  s3:prefix:
+                    - !Sub "*AWSLogs/${AWS::AccountId}/vpcflowlogs/*"
+                    - !Sub "*AWSLogs/aws-account-id=${AWS::AccountId}/aws-service=vpcflowlogs/*"
+            - !Ref AWS::NoValue
+          - !If
+            - Bucket
+            - Sid: FlowLogsRead
+              Effect: Allow
+              Action: s3:GetObject
+              Resource:
+                - !Sub "arn:${AWS::Partition}:s3:::${FlowLogBucket}/*AWSLogs/${AWS::AccountId}/vpcflowlogs/*"
+                - !Sub "arn:${AWS::Partition}:s3:::${FlowLogBucket}/*AWSLogs/aws-account-id=${AWS::AccountId}/aws-service=vpcflowlogs/*"
+            - !Ref AWS::NoValue
+          - !If
+            - Bucket
+            - Sid: FlowLogsBucketLocation
+              Effect: Allow
+              Action: s3:GetBucketLocation
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${FlowLogBucket}"
+            - !Ref AWS::NoValue
+          - !If
+            - Athena
+            - Sid: FlowLogsAthenaQuery
+              Effect: Allow
+              Action:
+                - athena:StartQueryExecution
+                - athena:GetQueryExecution
+                - athena:GetQueryResults
+                - athena:StopQueryExecution
+                - athena:GetWorkGroup
+              Resource: !Sub "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkgroup}"
+            - !Ref AWS::NoValue
+          - !If
+            - Athena
+            - Sid: FlowLogsGlueRead
+              Effect: Allow
+              Action: [glue:GetDatabase, glue:GetTable, glue:GetPartition, glue:GetPartitions]
+              Resource:
+                - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${FlowLogGlueDatabase}"
+                - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${FlowLogGlueDatabase}/*"
+            - !Ref AWS::NoValue
+
+Outputs:
+  PolicyArn:
+    Value: !Ref SightlineNetworkFlowReadPolicy

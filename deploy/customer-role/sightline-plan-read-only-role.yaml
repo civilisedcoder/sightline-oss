@@ -1,0 +1,67 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Sightline IaC agent read-only PLAN role (Phase 2, optional). Lets Sightline
+  run `terraform plan -lock=false` for one Terraform root to prove a proposed
+  change is an in-place update of only the target resource. Read-only:
+  AWS-managed ReadOnlyAccess plus s3:GetObject/ListBucket on the state bucket.
+  Sightline also attaches ReadOnlyAccess as a session policy, so the session
+  stays read-only even if more is granted here. No apply, no state lock writes.
+
+Parameters:
+  ExternalId:
+    Type: String
+    NoEcho: true
+    MinLength: 2
+    MaxLength: 1224
+    AllowedPattern: "^[\\w+=,.@:/-]+$"
+    Description: The same External ID as your Sightline read-only role (SaaS). Leave as "in-account" when Sightline runs in your account.
+  ScannerPrincipalArn:
+    Type: String
+    Description: Sightline's SaaS scanner role, or the task/instance role that runs Sightline in your account.
+  StateBucket:
+    Type: String
+    Description: S3 bucket that holds the Terraform state for this root.
+  StateKeyPrefix:
+    Type: String
+    Default: ""
+    Description: Optional key prefix inside the state bucket (empty for the whole bucket).
+  RoleName:
+    Type: String
+    Default: SightlinePlanReadOnly
+
+Resources:
+  SightlinePlanRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Ref ScannerPrincipalArn }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+                sts:RoleSessionName: sightline-iac-plan
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/ReadOnlyAccess
+      Policies:
+        - PolicyName: SightlinePlanStateRead
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: StateRead
+                Effect: Allow
+                Action: [s3:GetObject]
+                Resource: !Sub arn:${AWS::Partition}:s3:::${StateBucket}/${StateKeyPrefix}*
+              - Sid: StateList
+                Effect: Allow
+                Action: [s3:ListBucket]
+                Resource: !Sub arn:${AWS::Partition}:s3:::${StateBucket}
+
+Outputs:
+  PlanRoleArn:
+    Value: !GetAtt SightlinePlanRole.Arn
+    Description: Paste into the Terraform root as plan-role=<this ARN> on /aws/iac.

@@ -1,0 +1,632 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.9.8",
+ "variables": {},
+ "resource_changes": [
+  {
+   "address": "aws_ebs_volume.data",
+   "mode": "managed",
+   "type": "aws_ebs_volume",
+   "name": "data",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "availability_zone": "eu-west-2a",
+     "type": "gp2",
+     "size": 500,
+     "iops": null,
+     "throughput": null,
+     "encrypted": true,
+     "tags": {
+      "team": "data"
+     }
+    },
+    "after": {
+     "availability_zone": "eu-west-2a",
+     "type": "gp3",
+     "size": 500,
+     "iops": null,
+     "throughput": null,
+     "encrypted": true,
+     "tags": {
+      "team": "data"
+     }
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_instance.legacy",
+   "mode": "managed",
+   "type": "aws_instance",
+   "name": "legacy",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "instance_type": "m4.xlarge",
+     "tenancy": "default",
+     "ami": "ami-0example",
+     "availability_zone": "eu-west-2a",
+     "root_block_device": [
+      {
+       "volume_size": 20,
+       "volume_type": "gp3",
+       "iops": 3000,
+       "throughput": 125
+      }
+     ],
+     "ebs_block_device": [],
+     "instance_market_options": [],
+     "tags": {}
+    },
+    "after": {
+     "instance_type": "m6i.xlarge",
+     "tenancy": "default",
+     "ami": "ami-0example",
+     "availability_zone": "eu-west-2a",
+     "root_block_device": [
+      {
+       "volume_size": 20,
+       "volume_type": "gp3",
+       "iops": 3000,
+       "throughput": 125
+      }
+     ],
+     "ebs_block_device": [],
+     "instance_market_options": [],
+     "tags": {}
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_instance.bastion",
+   "mode": "managed",
+   "type": "aws_instance",
+   "name": "bastion",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "instance_type": "t2.micro",
+     "tenancy": "default",
+     "ami": "ami-0example",
+     "availability_zone": "eu-west-2a",
+     "root_block_device": [
+      {
+       "volume_size": 8,
+       "volume_type": "gp2",
+       "iops": 3000,
+       "throughput": 125
+      }
+     ],
+     "ebs_block_device": [],
+     "instance_market_options": [],
+     "tags": {}
+    },
+    "after": {
+     "instance_type": "t3.micro",
+     "tenancy": "default",
+     "ami": "ami-0example",
+     "availability_zone": "eu-west-2a",
+     "root_block_device": [
+      {
+       "volume_size": 8,
+       "volume_type": "gp2",
+       "iops": 3000,
+       "throughput": 125
+      }
+     ],
+     "ebs_block_device": [],
+     "instance_market_options": [],
+     "tags": {}
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_instance.tagged",
+   "mode": "managed",
+   "type": "aws_instance",
+   "name": "tagged",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "instance_type": "c5.large",
+     "tenancy": "default",
+     "ami": "ami-0example",
+     "availability_zone": "eu-west-2a",
+     "root_block_device": [
+      {
+       "volume_size": 20,
+       "volume_type": "gp3",
+       "iops": 3000,
+       "throughput": 125
+      }
+     ],
+     "ebs_block_device": [],
+     "instance_market_options": [],
+     "tags": {
+      "env": "dev"
+     }
+    },
+    "after": {
+     "instance_type": "c5.large",
+     "tenancy": "default",
+     "ami": "ami-0example",
+     "availability_zone": "eu-west-2a",
+     "root_block_device": [
+      {
+       "volume_size": 20,
+       "volume_type": "gp3",
+       "iops": 3000,
+       "throughput": 125
+      }
+     ],
+     "ebs_block_device": [],
+     "instance_market_options": [],
+     "tags": {
+      "env": "prod"
+     }
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_db_instance.orders",
+   "mode": "managed",
+   "type": "aws_db_instance",
+   "name": "orders",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "identifier": "orders",
+     "engine": "mysql",
+     "instance_class": "db.r4.large",
+     "allocated_storage": 200,
+     "storage_type": "gp2",
+     "multi_az": true,
+     "iops": null,
+     "availability_zone": "eu-west-2b",
+     "password": null
+    },
+    "after": {
+     "identifier": "orders",
+     "engine": "mysql",
+     "instance_class": "db.r6g.large",
+     "allocated_storage": 200,
+     "storage_type": "gp3",
+     "multi_az": true,
+     "iops": null,
+     "availability_zone": "eu-west-2b",
+     "password": null
+    },
+    "after_unknown": {},
+    "before_sensitive": {
+     "password": true
+    },
+    "after_sensitive": {
+     "password": true
+    }
+   }
+  },
+  {
+   "address": "aws_cloudwatch_log_group.api",
+   "mode": "managed",
+   "type": "aws_cloudwatch_log_group",
+   "name": "api",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "/svc/api",
+     "retention_in_days": 0
+    },
+    "after": {
+     "name": "/svc/api",
+     "retention_in_days": 30
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_nat_gateway.b",
+   "mode": "managed",
+   "type": "aws_nat_gateway",
+   "name": "b",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "delete"
+    ],
+    "before": {
+     "connectivity_type": "public",
+     "subnet_id": "subnet-0example"
+    },
+    "after": null,
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": false
+   }
+  },
+  {
+   "address": "aws_instance.gpu",
+   "mode": "managed",
+   "type": "aws_instance",
+   "name": "gpu",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "before": {
+     "instance_type": "m5.large",
+     "tenancy": "default",
+     "ami": "ami-0example",
+     "availability_zone": "eu-west-2a",
+     "root_block_device": [
+      {
+       "volume_size": 20,
+       "volume_type": "gp3",
+       "iops": 3000,
+       "throughput": 125
+      }
+     ],
+     "ebs_block_device": [],
+     "instance_market_options": [],
+     "tags": {}
+    },
+    "after": {
+     "instance_type": "g6e.xlarge",
+     "tenancy": "default",
+     "ami": "ami-0example",
+     "availability_zone": "eu-west-2a",
+     "root_block_device": [
+      {
+       "volume_size": 20,
+       "volume_type": "gp3",
+       "iops": 3000,
+       "throughput": 125
+      }
+     ],
+     "ebs_block_device": [],
+     "instance_market_options": [],
+     "tags": {}
+    },
+    "after_unknown": {
+     "id": true
+    },
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_db_instance.erp",
+   "mode": "managed",
+   "type": "aws_db_instance",
+   "name": "erp",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "identifier": "orders",
+     "engine": "oracle-ee",
+     "instance_class": "db.m5.large",
+     "allocated_storage": 100,
+     "storage_type": "gp3",
+     "multi_az": false,
+     "iops": null,
+     "availability_zone": "eu-west-2b",
+     "password": null
+    },
+    "after_unknown": {
+     "id": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_security_group.web",
+   "mode": "managed",
+   "type": "aws_security_group",
+   "name": "web",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "web",
+     "tags": {}
+    },
+    "after": {
+     "name": "web",
+     "tags": {
+      "a": "b"
+     }
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_ebs_volume.secret_size",
+   "mode": "managed",
+   "type": "aws_ebs_volume",
+   "name": "secret_size",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "availability_zone": "eu-west-2a",
+     "type": "gp3",
+     "size": 100,
+     "iops": null,
+     "throughput": null,
+     "encrypted": true,
+     "tags": {
+      "team": "data"
+     }
+    },
+    "after_unknown": {},
+    "before_sensitive": false,
+    "after_sensitive": {
+     "size": true
+    }
+   }
+  },
+  {
+   "address": "aws_ebs_volume.edge",
+   "mode": "managed",
+   "type": "aws_ebs_volume",
+   "name": "edge",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "availability_zone": "us-east-1-bos-1a",
+     "type": "gp3",
+     "size": 100,
+     "iops": null,
+     "throughput": null,
+     "encrypted": true,
+     "tags": {
+      "team": "data"
+     }
+    },
+    "after_unknown": {},
+    "before_sensitive": false,
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_ebs_volume.us",
+   "mode": "managed",
+   "type": "aws_ebs_volume",
+   "name": "us",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "type": "gp2",
+     "size": 100,
+     "availability_zone": null
+    },
+    "after_unknown": {
+     "availability_zone": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "aws_ebs_volume.keep",
+   "mode": "managed",
+   "type": "aws_ebs_volume",
+   "name": "keep",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "availability_zone": "eu-west-2a",
+     "type": "gp3",
+     "size": 1000,
+     "iops": null,
+     "throughput": null,
+     "encrypted": true,
+     "tags": {
+      "team": "data"
+     }
+    },
+    "after": {
+     "availability_zone": "eu-west-2a",
+     "type": "gp3",
+     "size": 1000,
+     "iops": null,
+     "throughput": null,
+     "encrypted": true,
+     "tags": {
+      "team": "data"
+     }
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "random_id.suffix",
+   "mode": "managed",
+   "type": "random_id",
+   "name": "suffix",
+   "provider_name": "registry.terraform.io/hashicorp/random",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "byte_length": 4
+    },
+    "after_unknown": {
+     "hex": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "data.aws_ami.al2023",
+   "mode": "data",
+   "type": "aws_ami",
+   "name": "al2023",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "change": {
+    "actions": [
+     "read"
+    ],
+    "before": null,
+    "after": {
+     "most_recent": true
+    },
+    "after_unknown": {},
+    "before_sensitive": false,
+    "after_sensitive": {}
+   }
+  }
+ ],
+ "configuration": {
+  "provider_config": {
+   "aws": {
+    "name": "aws",
+    "full_name": "registry.terraform.io/hashicorp/aws",
+    "expressions": {
+     "region": {
+      "constant_value": "eu-west-2"
+     }
+    }
+   },
+   "aws.us": {
+    "name": "aws",
+    "full_name": "registry.terraform.io/hashicorp/aws",
+    "alias": "us",
+    "expressions": {
+     "region": {
+      "constant_value": "us-east-1"
+     }
+    }
+   }
+  },
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_ebs_volume.data",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_instance.legacy",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_instance.bastion",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_instance.tagged",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_db_instance.orders",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_cloudwatch_log_group.api",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_nat_gateway.b",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_instance.gpu",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_db_instance.erp",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_security_group.web",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_ebs_volume.secret_size",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_ebs_volume.edge",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "aws_ebs_volume.us",
+     "provider_config_key": "aws.us"
+    },
+    {
+     "address": "aws_ebs_volume.keep",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "random_id.suffix",
+     "provider_config_key": "aws"
+    },
+    {
+     "address": "data.aws_ami.al2023",
+     "provider_config_key": "aws"
+    }
+   ]
+  }
+ }
+}

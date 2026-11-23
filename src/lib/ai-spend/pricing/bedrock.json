@@ -1,0 +1,808 @@
+{
+  "name": "Amazon Bedrock on-demand list prices (Standard tier)",
+  "kind": "list-prices",
+  "currency": "USD",
+  "unit": "per 1M tokens",
+  "version": "2026-10-13.1",
+  "retrievedAt": "2026-10-13",
+  "source": "https://aws.amazon.com/bedrock/pricing/",
+  "notes": [
+    "AWS public LIST prices, Standard tier, on-demand, no discounts (EDP/PPA/credits). Billed cost in Cost Explorer is the source of truth; token-derived figures are estimates.",
+    "Only models whose prices were readable on the public pricing page on the retrieval date are listed. Anthropic, Amazon Nova/Titan, Meta Llama, Cohere, AI21 and xAI prices render in tabs that could not be verified, so they are deliberately absent: those models get no token estimate.",
+    "batchDiscount is only set where the page states Batch is priced at a 50% discount for that provider's models.",
+    "Matching is by model display name (bedrock:ListFoundationModels modelName), not by guessed model ids.",
+    "Writer Palmyra prices are published without regions, so they are omitted."
+  ],
+  "models": [
+    {
+      "model": "Mistral Large 3",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 3,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.5,
+      "outputPer1M": 1.5,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 14B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 2,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.2,
+      "outputPer1M": 0.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 8B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.15,
+      "outputPer1M": 0.15,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 3B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 0,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.1,
+      "outputPer1M": 0.1,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Magistral Small 1.2",
+      "provider": "Mistral AI",
+      "family": "magistral",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.5,
+      "outputPer1M": 1.5,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Devstral 2 123B",
+      "provider": "Mistral AI",
+      "family": "devstral",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.4,
+      "outputPer1M": 2.0,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 14B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 2,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.24,
+      "outputPer1M": 0.24,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 8B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 1,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.18,
+      "outputPer1M": 0.18,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 3B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 0,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.12,
+      "outputPer1M": 0.12,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Magistral Small 1.2",
+      "provider": "Mistral AI",
+      "family": "magistral",
+      "tier": 1,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.59,
+      "outputPer1M": 1.76,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Devstral 2 123B",
+      "provider": "Mistral AI",
+      "family": "devstral",
+      "tier": 1,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.48,
+      "outputPer1M": 2.4,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 14B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 2,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.31,
+      "outputPer1M": 0.31,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 8B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 1,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.23,
+      "outputPer1M": 0.23,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Ministral 3B 3.0",
+      "provider": "Mistral AI",
+      "family": "mistral-3",
+      "tier": 0,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.16,
+      "outputPer1M": 0.16,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Magistral Small 1.2",
+      "provider": "Mistral AI",
+      "family": "magistral",
+      "tier": 1,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.78,
+      "outputPer1M": 2.33,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "Devstral 2 123B",
+      "provider": "Mistral AI",
+      "family": "devstral",
+      "tier": 1,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.62,
+      "outputPer1M": 3.1,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "note": "Bedrock batch inference is offered at 50% for select Mistral AI models; batch discount not recorded per model."
+    },
+    {
+      "model": "NVIDIA Nemotron 3 Super 120B A12B",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 2,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.15,
+      "outputPer1M": 0.65,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "NVIDIA Nemotron 3 Nano 30B A3B",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.06,
+      "outputPer1M": 0.24,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "NVIDIA Nemotron Nano 2",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 0,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.06,
+      "outputPer1M": 0.23,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "NVIDIA Nemotron 3 Super 120B A12B",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 2,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.18,
+      "outputPer1M": 0.78,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "NVIDIA Nemotron 3 Nano 30B A3B",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 1,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.07,
+      "outputPer1M": 0.28,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "NVIDIA Nemotron Nano 2",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 0,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.07,
+      "outputPer1M": 0.27,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "NVIDIA Nemotron 3 Super 120B A12B",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 2,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.23,
+      "outputPer1M": 1.01,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "NVIDIA Nemotron 3 Nano 30B A3B",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 1,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.09,
+      "outputPer1M": 0.37,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "NVIDIA Nemotron Nano 2",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "tier": 0,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.09,
+      "outputPer1M": 0.36,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "Qwen3 VL 235B A22B",
+      "provider": "Qwen",
+      "family": "qwen3-vl",
+      "tier": 2,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.53,
+      "outputPer1M": 2.66,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "Qwen3 Next 80B A3B",
+      "provider": "Qwen",
+      "family": "qwen3-next",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.15,
+      "outputPer1M": 1.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "Qwen3 VL 235B A22B",
+      "provider": "Qwen",
+      "family": "qwen3-vl",
+      "tier": 2,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.62,
+      "outputPer1M": 3.13,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "Qwen3 Next 80B A3B",
+      "provider": "Qwen",
+      "family": "qwen3-next",
+      "tier": 1,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.18,
+      "outputPer1M": 1.41,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "Qwen3 VL 235B A22B",
+      "provider": "Qwen",
+      "family": "qwen3-vl",
+      "tier": 2,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.82,
+      "outputPer1M": 4.12,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "Qwen3 Next 80B A3B",
+      "provider": "Qwen",
+      "family": "qwen3-next",
+      "tier": 1,
+      "regions": [
+        "eu-west-2"
+      ],
+      "inputPer1M": 0.23,
+      "outputPer1M": 1.86,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "Qwen3 Coder Next",
+      "provider": "Qwen",
+      "family": "qwen3-coder",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.5,
+      "outputPer1M": 1.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "GLM 5",
+      "provider": "Z AI",
+      "family": "glm",
+      "tier": 2,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 1.0,
+      "outputPer1M": 3.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "GLM 4.7",
+      "provider": "Z AI",
+      "family": "glm",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.6,
+      "outputPer1M": 2.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "GLM 4.7 Flash",
+      "provider": "Z AI",
+      "family": "glm",
+      "tier": 0,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.07,
+      "outputPer1M": 0.4,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "GLM 4.7 Flash",
+      "provider": "Z AI",
+      "family": "glm",
+      "tier": 0,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1"
+      ],
+      "inputPer1M": 0.08,
+      "outputPer1M": 0.48,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "GLM 5.3",
+      "provider": "Z AI",
+      "family": "glm",
+      "tier": 3,
+      "regions": [
+        "global"
+      ],
+      "inputPer1M": 1.68,
+      "outputPer1M": 5.28,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5,
+      "cacheReadPer1M": 0.312,
+      "cacheWritePer1M": 2.1,
+      "note": "Global cross-region inference (CRIS); cache write price is the 30-minute TTL rate."
+    },
+    {
+      "model": "Kimi 3",
+      "provider": "Moonshot AI",
+      "family": "kimi",
+      "tier": 3,
+      "regions": [
+        "global"
+      ],
+      "inputPer1M": 3.0,
+      "outputPer1M": 15.0,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "cacheReadPer1M": 0.3,
+      "cacheWritePer1M": 3.75,
+      "note": "Global cross-region inference (CRIS); cache write price is the 30-minute TTL rate."
+    },
+    {
+      "model": "Kimi K2.5",
+      "provider": "Moonshot AI",
+      "family": "kimi",
+      "tier": 2,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.6,
+      "outputPer1M": 3.0,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "Kimi K2 Thinking",
+      "provider": "Moonshot AI",
+      "family": "kimi",
+      "tier": 2,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.6,
+      "outputPer1M": 2.5,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "MiniMax M2.5",
+      "provider": "MiniMax AI",
+      "family": "minimax",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.3,
+      "outputPer1M": 1.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "MiniMax M2.1",
+      "provider": "MiniMax AI",
+      "family": "minimax",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.3,
+      "outputPer1M": 1.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "MiniMax M2",
+      "provider": "MiniMax AI",
+      "family": "minimax",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.3,
+      "outputPer1M": 1.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "DeepSeek v3.2",
+      "provider": "DeepSeek",
+      "family": "deepseek",
+      "tier": 2,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.62,
+      "outputPer1M": 1.85,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "Gemma 3 27B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "tier": 2,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.23,
+      "outputPer1M": 0.38,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "Gemma 3 12B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.09,
+      "outputPer1M": 0.29,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "Gemma 3 4B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "tier": 0,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.04,
+      "outputPer1M": 0.08,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "Gemma 3 27B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "tier": 2,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1",
+        "ap-south-1"
+      ],
+      "inputPer1M": 0.27,
+      "outputPer1M": 0.45,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "Gemma 3 12B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "tier": 1,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1",
+        "ap-south-1"
+      ],
+      "inputPer1M": 0.11,
+      "outputPer1M": 0.34,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "Gemma 3 4B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "tier": 0,
+      "regions": [
+        "eu-west-1",
+        "eu-south-1",
+        "ap-south-1"
+      ],
+      "inputPer1M": 0.05,
+      "outputPer1M": 0.09,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13"
+    },
+    {
+      "model": "GPT OSS Safeguard 120B",
+      "provider": "OpenAI",
+      "family": "gpt-oss-safeguard",
+      "tier": 1,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.15,
+      "outputPer1M": 0.6,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    },
+    {
+      "model": "GPT OSS Safeguard 20B",
+      "provider": "OpenAI",
+      "family": "gpt-oss-safeguard",
+      "tier": 0,
+      "regions": [
+        "us-east-1",
+        "us-east-2",
+        "us-west-2"
+      ],
+      "inputPer1M": 0.07,
+      "outputPer1M": 0.2,
+      "source": "https://aws.amazon.com/bedrock/pricing/",
+      "effectiveDate": "2026-10-13",
+      "batchDiscount": 0.5
+    }
+  ]
+}

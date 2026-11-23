@@ -1,0 +1,322 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Sightline in-account scanner role (read-only). Deploy in the customer account
+  so scans run with a local role — findings never need a third-party account.
+
+Parameters:
+  RoleName:
+    Type: String
+    Default: SightlineInAccountScanner
+    Description: Name of the IAM role used by the in-account scanner.
+
+  TrustedPrincipalArn:
+    Type: String
+    Description: >
+      Principal ARN allowed to assume this role (EC2/ECS/task role, SSO role,
+      or CI role that runs Sightline inside the account).
+
+  OrgMemberRoleName:
+    Type: String
+    Default: ""
+    Description: >
+      Optional. Set (e.g. SightlineReadOnly) when this stack is in the AWS
+      Organizations management or delegated-admin account and Sightline should
+      scan member accounts. Adds read-only Organizations discovery and
+      sts:AssumeRole on arn:aws:iam::*:role/<name> within the same org.
+      Leave empty for single-account scans.
+
+  BedrockInvocationLogBucket:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[a-z0-9.*-]{0,63}$"
+    Description: >
+      Optional, off by default. S3 bucket that receives Bedrock model invocation
+      logs (a trailing * pattern is allowed for StackSets). Adds
+      bedrock:GetModelInvocationLoggingConfiguration, s3:ListBucket under the
+      log prefix and s3:GetObject on AWSLogs/<this account>/BedrockModelInvocationLogs/*
+      only (large-body data/ objects are denied). Add kms:Decrypt yourself if the
+      bucket uses SSE-KMS. Used for per-request Bedrock cost attribution.
+
+  BedrockModelId:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[A-Za-z0-9._:/-]*$"
+    Description: >
+      Optional, off by default. Bedrock model or inference profile id used by
+      Sightline's AI explainer (SIGHTLINE_LLM_PROVIDER=bedrock), e.g.
+      anthropic.claude-3-haiku-20240307-v1:0. Adds bedrock:InvokeModel (which
+      authorises the Converse API) on this model only. Leave empty when the AI
+      layer is off or uses OpenAI / OpenRouter.
+
+  BedrockExtraModelArns:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: >
+      Optional. Extra model ARNs for bedrock:InvokeModel, e.g. the underlying
+      foundation-model ARNs in each destination region when BedrockModelId is a
+      cross-region inference profile (eu.* / us.*).
+
+  SecretsKmsKeyArn:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/[A-Za-z0-9-]+)?$"
+    Description: >
+      Optional, off by default. KMS key ARN Sightline uses to encrypt stored
+      secrets (LLM API key, External IDs) at rest (set SIGHTLINE_KMS_KEY_ID to
+      it). Adds kms:GenerateDataKey and kms:Decrypt on this key only, limited to
+      encryption context app=sightline. Not used for scanning.
+
+  IacPlanRoleArns:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: >
+      Optional, off by default. ARNs of customer read-only Terraform plan roles
+      (IaC agent Phase 2, deploy/customer-role/sightline-plan-read-only-role.yaml).
+      Adds sts:AssumeRole on exactly these roles, session name sightline-iac-plan.
+
+Conditions:
+  EnableBedrockInvocationLogs: !Not [!Equals [!Ref BedrockInvocationLogBucket, ""]]
+  EnableIacPlan: !Not [!Equals [!Join ["", !Ref IacPlanRoleArns], ""]]
+  EnableSecretsKms: !Not [!Equals [!Ref SecretsKmsKeyArn, ""]]
+  EnableOrgScan: !Not [!Equals [!Ref OrgMemberRoleName, ""]]
+  EnableBedrock: !Not [!Equals [!Ref BedrockModelId, ""]]
+  HasBedrockExtraArns: !Not [!Equals [!Join ["", !Ref BedrockExtraModelArns], ""]]
+
+Resources:
+  ScannerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      Description: Sightline read-only in-account scanner
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowTrustedPrincipal
+            Effect: Allow
+            Principal:
+              AWS: !Ref TrustedPrincipalArn
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SightlineReadOnlyScan
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: AccessAnalyzerRead
+                Effect: Allow
+                Action:
+                  - access-analyzer:ListAnalyzers
+                  - access-analyzer:ListFindings
+                  - access-analyzer:GetAnalyzer
+                  - access-analyzer:GetFinding
+                Resource: "*"
+              - Sid: S3PublicAccessBlockRead
+                Effect: Allow
+                Action:
+                  - s3:ListAllMyBuckets
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketLocation
+                Resource: "*"
+              - Sid: IamHygieneRead
+                Effect: Allow
+                Action:
+                  - iam:GetAccountSummary
+                  - iam:ListUsers
+                  - iam:ListAccessKeys
+                  - iam:GetAccessKeyLastUsed
+                Resource: "*"
+              - Sid: CostIdleResourcesRead
+                Effect: Allow
+                Action:
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeSnapshots
+                  - ec2:DescribeAddresses
+                  - ec2:DescribeNatGateways
+                  - elasticloadbalancing:DescribeLoadBalancers
+                  - elasticloadbalancing:DescribeTargetGroups
+                  - elasticloadbalancing:DescribeTargetHealth
+                  - rds:DescribeDBInstances
+                  - logs:DescribeLogGroups
+                  - logs:ListTagsForResource
+                  - rds:DescribeDBSnapshots
+                  - ecs:ListClusters
+                  - ecs:DescribeClusters
+                  - ecs:ListServices
+                  - ecs:DescribeServices
+                  - ecs:ListTagsForResource
+                  - eks:ListClusters
+                  - eks:DescribeCluster
+                  - eks:ListNodegroups
+                  - eks:DescribeNodegroup
+                  - eks:ListFargateProfiles
+                  - eks:DescribeClusterVersions
+                  - ec2:DescribeInstances
+                  - cloudwatch:GetMetricData
+                Resource: "*"
+              - Sid: RegionDiscoveryRead
+                Effect: Allow
+                Action:
+                  - ec2:DescribeRegions
+                Resource: "*"
+              - Sid: CostExplorerRead
+                Effect: Allow
+                Action:
+                  - ce:GetCostAndUsage
+                  - ce:GetCostAndUsageWithResources
+                  - ce:GetDimensionValues
+                  - ce:GetAnomalies
+                  - ce:GetAnomalyMonitors
+                  - ce:GetSavingsPlansPurchaseRecommendation
+                  - ce:GetReservationPurchaseRecommendation
+                  - ce:GetSavingsPlansCoverage
+                  - ce:GetSavingsPlansUtilization
+                  - ce:GetReservationCoverage
+                  - ce:GetReservationUtilization
+                  - budgets:ViewBudget
+                Resource: "*"
+              - Sid: AiSpendBedrockRead
+                Effect: Allow
+                Action:
+                  - bedrock:ListFoundationModels
+                  - bedrock:ListInferenceProfiles
+                  - bedrock:GetInferenceProfile
+                  - bedrock:ListTagsForResource
+                  - cloudwatch:ListMetrics
+                Resource: "*"
+              - Sid: StsIdentity
+                Effect: Allow
+                Action:
+                  - sts:GetCallerIdentity
+                Resource: "*"
+        - !If
+          - EnableBedrockInvocationLogs
+          - PolicyName: SightlineBedrockInvocationLogsRead
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Sid: BedrockInvocationLoggingConfigRead
+                  Effect: Allow
+                  Action:
+                    - bedrock:GetModelInvocationLoggingConfiguration
+                  Resource: "*"
+                - Sid: BedrockInvocationLogsList
+                  Effect: Allow
+                  Action:
+                    - s3:ListBucket
+                  Resource: !Sub "arn:${AWS::Partition}:s3:::${BedrockInvocationLogBucket}"
+                  Condition:
+                    StringLike:
+                      s3:prefix: !Sub "*AWSLogs/${AWS::AccountId}/BedrockModelInvocationLogs/*"
+                - Sid: BedrockInvocationLogsRead
+                  Effect: Allow
+                  Action:
+                    - s3:GetObject
+                  Resource: !Sub "arn:${AWS::Partition}:s3:::${BedrockInvocationLogBucket}/*AWSLogs/${AWS::AccountId}/BedrockModelInvocationLogs/*"
+                - Sid: NeverReadLargeBodyObjects
+                  Effect: Deny
+                  Action:
+                    - s3:GetObject
+                  Resource: !Sub "arn:${AWS::Partition}:s3:::${BedrockInvocationLogBucket}/*BedrockModelInvocationLogs/*/data/*"
+          - !Ref AWS::NoValue
+        - !If
+          - EnableOrgScan
+          - PolicyName: SightlineOrgScan
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Sid: OrganizationsDiscoveryRead
+                  Effect: Allow
+                  Action:
+                    - organizations:DescribeOrganization
+                    - organizations:ListAccounts
+                    - organizations:ListAccountsForParent
+                    - organizations:ListChildren
+                  Resource: "*"
+                - Sid: AssumeMemberRoleInOrg
+                  Effect: Allow
+                  Action: sts:AssumeRole
+                  Resource: !Sub "arn:${AWS::Partition}:iam::*:role/${OrgMemberRoleName}"
+                  Condition:
+                    StringEquals:
+                      aws:ResourceOrgID: "${aws:PrincipalOrgID}"
+          - !Ref AWS::NoValue
+        - !If
+          - EnableBedrock
+          - PolicyName: SightlineBedrockExplainer
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                # AI explanations only (not scanning). Converse is authorised by
+                # bedrock:InvokeModel; no streaming, no other Bedrock actions.
+                - Sid: InvokeConfiguredModelOnly
+                  Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !If
+                    - HasBedrockExtraArns
+                    - !Split
+                      - ","
+                      - !Join
+                        - ","
+                        - - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/${BedrockModelId}"
+                          - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/${BedrockModelId}"
+                          - !Join [",", !Ref BedrockExtraModelArns]
+                    - - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/${BedrockModelId}"
+                      - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/${BedrockModelId}"
+          - !Ref AWS::NoValue
+        - !If
+          - EnableSecretsKms
+          - PolicyName: SightlineSecretsKms
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                # At-rest encryption of Sightline's own secrets (envelope keys).
+                - Sid: EnvelopeEncryptSightlineSecretsOnly
+                  Effect: Allow
+                  Action:
+                    - kms:GenerateDataKey
+                    - kms:Decrypt
+                  Resource: !Ref SecretsKmsKeyArn
+                  Condition:
+                    StringEquals:
+                      kms:EncryptionContext:app: sightline
+          - !Ref AWS::NoValue
+        - !If
+          - EnableIacPlan
+          - PolicyName: SightlineIacPlanAssume
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                # IaC agent read-only plan: these customer plan roles only.
+                - Sid: AssumeIacPlanRolesOnly
+                  Effect: Allow
+                  Action: sts:AssumeRole
+                  Resource: !Ref IacPlanRoleArns
+                  Condition:
+                    StringEquals:
+                      sts:RoleSessionName: sightline-iac-plan
+          - !Ref AWS::NoValue
+
+Outputs:
+  ScannerRoleArn:
+    Description: IAM role ARN for Sightline in-account scans (credentialMode=in-account|local)
+    Value: !GetAtt ScannerRole.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-ScannerRoleArn"
+
+  ScannerRoleName:
+    Value: !Ref ScannerRole
+
+  OrgMemberRoleName:
+    Condition: EnableOrgScan
+    Description: Member role assumed in each org account (deploy sightline-member-role.yaml via StackSet, trusting ScannerRoleArn)
+    Value: !Ref OrgMemberRoleName
+
+  BedrockModelId:
+    Condition: EnableBedrock
+    Description: Set SIGHTLINE_LLM_PROVIDER=bedrock and SIGHTLINE_LLM_MODEL to this value
+    Value: !Ref BedrockModelId
+
+  ModeHint:
+    Description: How to use this stack with Sightline
+    Value: >
+      Run Sightline inside this account with ambient credentials from this role
+      (credentialMode=in-account or local). No cross-account AssumeRole required.

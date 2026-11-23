@@ -1,0 +1,249 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Sightline billing backbone (in-account): AWS Data Exports CUR 2.0 (Parquet,
+  daily, resource IDs) to an S3 bucket you own, a Glue crawler + table, an
+  Athena workgroup, and a READ-ONLY query policy for the Sightline role.
+  Deploy in the payer/management account in us-east-1. Nothing leaves your account.
+
+Parameters:
+  ExportName:
+    Type: String
+    Default: sightline-cur
+    AllowedPattern: "^[0-9A-Za-z!\\-_.*'()]{1,128}$"
+  SightlineRoleName:
+    Type: String
+    Default: ""
+    Description: >-
+      Name of the existing Sightline read-only role (in-account scanner or SaaS
+      customer role). Leave empty to create no attachment and attach the
+      exported managed policy yourself.
+  RetentionDays:
+    Type: Number
+    Default: 0
+    Description: Expire export objects after N days (0 = keep forever).
+  AthenaResultsRetentionDays:
+    Type: Number
+    Default: 7
+
+Conditions:
+  AttachToRole: !Not [!Equals [!Ref SightlineRoleName, ""]]
+  ExpireExports: !Not [!Equals [!Ref RetentionDays, 0]]
+
+Resources:
+  CurBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "sightline-cur-${AWS::AccountId}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - Id: athena-results
+            Status: Enabled
+            Prefix: athena-results/
+            ExpirationInDays: !Ref AthenaResultsRetentionDays
+          - Id: old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+          - Id: export-retention
+            Status: !If [ExpireExports, Enabled, Disabled]
+            Prefix: exports/
+            ExpirationInDays: !If [ExpireExports, !Ref RetentionDays, 3650]
+
+  CurBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref CurBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowDataExportsDelivery
+            Effect: Allow
+            Principal:
+              Service: [bcm-data-exports.amazonaws.com, billingreports.amazonaws.com]
+            Action: [s3:PutObject, s3:GetBucketPolicy]
+            Resource: [!GetAtt CurBucket.Arn, !Sub "${CurBucket.Arn}/*"]
+            Condition:
+              StringLike:
+                aws:SourceArn:
+                  - !Sub "arn:${AWS::Partition}:cur:us-east-1:${AWS::AccountId}:definition/*"
+                  - !Sub "arn:${AWS::Partition}:bcm-data-exports:us-east-1:${AWS::AccountId}:export/*"
+                aws:SourceAccount: !Ref AWS::AccountId
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt CurBucket.Arn, !Sub "${CurBucket.Arn}/*"]
+            Condition: { Bool: { aws:SecureTransport: "false" } }
+
+  CurExport:
+    Type: AWS::BCMDataExports::Export
+    DependsOn: CurBucketPolicy
+    Properties:
+      Export:
+        Name: !Ref ExportName
+        Description: Sightline CUR 2.0 (daily, resource IDs, Parquet)
+        DataQuery:
+          QueryStatement: >-
+            SELECT bill_billing_period_start_date, bill_payer_account_id,
+            line_item_usage_account_id, line_item_usage_start_date,
+            line_item_usage_end_date, line_item_product_code,
+            line_item_usage_type, line_item_operation, line_item_line_item_type,
+            line_item_resource_id, line_item_usage_amount,
+            line_item_unblended_cost, line_item_net_unblended_cost,
+            line_item_currency_code, product_region_code, product_servicecode,
+            pricing_term, pricing_unit, reservation_effective_cost,
+            savings_plan_savings_plan_effective_cost, resource_tags, cost_category
+            FROM COST_AND_USAGE_REPORT
+          TableConfigurations:
+            COST_AND_USAGE_REPORT:
+              BILLING_VIEW_ARN: !Sub "arn:${AWS::Partition}:billing::${AWS::AccountId}:billingview/primary"
+              TIME_GRANULARITY: DAILY
+              INCLUDE_RESOURCES: "TRUE"
+              INCLUDE_MANUAL_DISCOUNT_COMPATIBILITY: "FALSE"
+              INCLUDE_SPLIT_COST_ALLOCATION_DATA: "FALSE"
+        DestinationConfigurations:
+          S3Destination:
+            S3Bucket: !Ref CurBucket
+            S3Prefix: exports
+            S3Region: !Ref AWS::Region
+            S3OutputConfigurations:
+              Compression: PARQUET
+              Format: PARQUET
+              OutputType: CUSTOM
+              Overwrite: OVERWRITE_REPORT
+        RefreshCadence:
+          Frequency: SYNCHRONOUS
+
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: sightline_cur
+        Description: Sightline CUR 2.0 table (created by the crawler)
+
+  CrawlerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: glue.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSGlueServiceRole"
+      Policies:
+        - PolicyName: read-cur-exports
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject]
+                Resource: !Sub "${CurBucket.Arn}/exports/*"
+              - Effect: Allow
+                Action: [s3:ListBucket]
+                Resource: !GetAtt CurBucket.Arn
+
+  CurCrawler:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: !Sub "${ExportName}-crawler"
+      Role: !GetAtt CrawlerRole.Arn
+      DatabaseName: !Ref GlueDatabase
+      TablePrefix: cur_
+      Targets:
+        S3Targets:
+          - Path: !Sub "s3://${CurBucket}/exports/${ExportName}/data/"
+      Schedule: { ScheduleExpression: "cron(0 6 * * ? *)" }
+      SchemaChangePolicy: { UpdateBehavior: UPDATE_IN_DATABASE, DeleteBehavior: LOG }
+      RecrawlPolicy: { RecrawlBehavior: CRAWL_EVERYTHING }
+      Configuration: '{"Version":1.0,"Grouping":{"TableGroupingPolicy":"CombineCompatibleSchemas"},"CrawlerOutput":{"Partitions":{"AddOrUpdateBehavior":"InheritFromTable"}}}'
+
+  AthenaWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: sightline-cur
+      Description: Sightline read-only CUR queries
+      State: ENABLED
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: true
+        BytesScannedCutoffPerQuery: 10737418240 # 10 GB guardrail per query
+        ResultConfiguration:
+          OutputLocation: !Sub "s3://${CurBucket}/athena-results/"
+          EncryptionConfiguration: { EncryptionOption: SSE_S3 }
+
+  # Read-only query access for Sightline. The only object writes are Athena
+  # query results into the workgroup's own results prefix (required by Athena).
+  SightlineCurReadPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Sightline read-only CUR 2.0 query access (Athena workgroup + Glue table + export bucket)
+      Roles: !If [AttachToRole, [!Ref SightlineRoleName], !Ref AWS::NoValue]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AthenaQueryInWorkgroup
+            Effect: Allow
+            Action:
+              - athena:StartQueryExecution
+              - athena:GetQueryExecution
+              - athena:GetQueryResults
+              - athena:StopQueryExecution
+              - athena:GetWorkGroup
+            Resource: !Sub "arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkGroup}"
+          - Sid: GlueCatalogRead
+            Effect: Allow
+            Action: [glue:GetDatabase, glue:GetTable, glue:GetTables, glue:GetPartition, glue:GetPartitions]
+            Resource:
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${GlueDatabase}"
+              - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${GlueDatabase}/*"
+          - Sid: ReadExports
+            Effect: Allow
+            Action: [s3:GetObject]
+            Resource: !Sub "${CurBucket.Arn}/exports/*"
+          - Sid: ListBucket
+            Effect: Allow
+            Action: [s3:ListBucket, s3:GetBucketLocation]
+            Resource: !GetAtt CurBucket.Arn
+          - Sid: AthenaResults
+            Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload, s3:ListMultipartUploadParts]
+            Resource: !Sub "${CurBucket.Arn}/athena-results/*"
+
+Outputs:
+  GlueDatabase:
+    Value: !Ref GlueDatabase
+  GlueTable:
+    Description: Created by the crawler after the first export lands (TablePrefix + "data").
+    Value: cur_data
+  AthenaWorkgroup:
+    Value: !Ref AthenaWorkGroup
+  Region:
+    Value: !Ref AWS::Region
+  Bucket:
+    Value: !Ref CurBucket
+  CrawlerName:
+    Value: !Ref CurCrawler
+  ExportArn:
+    Value: !GetAtt CurExport.ExportArn
+  ReadPolicyArn:
+    Value: !Ref SightlineCurReadPolicy
+  SightlineEnv:
+    Description: Environment variables for an in-account Sightline deployment
+    Value: !Sub "SIGHTLINE_CUR_DATABASE=${GlueDatabase} SIGHTLINE_CUR_TABLE=cur_data SIGHTLINE_CUR_WORKGROUP=${AthenaWorkGroup} SIGHTLINE_CUR_REGION=${AWS::Region}"

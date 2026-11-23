@@ -1,0 +1,69 @@
+# OpenCost Helm values for use with Sightline (chart: opencost/opencost).
+#
+#   helm upgrade --install opencost opencost/opencost -n opencost --create-namespace \
+#     -f values-sightline.yaml --set clusterName=<cluster>
+#
+# Sightline only calls GET /allocation/compute on port 9003. Everything else
+# is switched off or kept inside the cluster. No secrets belong in this file.
+
+clusterName: "cluster.local" # override with --set clusterName=<eks cluster name>
+
+serviceAccount:
+  create: true
+  # OpenCost needs no AWS permissions for allocation data. Only attach an IRSA
+  # role (read-only Athena/CUR) if you enable OpenCost's own cloud cost
+  # integration, which Sightline does not need.
+  annotations: {}
+
+# The chart's ClusterRole is read-only (get/list/watch on pods, nodes,
+# namespaces, deployments, ...). Keep it; don't widen it.
+rbac:
+  enabled: true
+
+service:
+  enabled: true
+  type: ClusterIP # never LoadBalancer on a public subnet
+
+networkPolicies:
+  # The chart policy covers OpenCost -> Prometheus egress. Apply
+  # networkpolicy.yaml in this folder for ingress to the API.
+  enabled: true
+  prometheus:
+    namespace: prometheus-system
+    port: 9090
+    labels:
+      app.kubernetes.io/name: prometheus
+
+opencost:
+  exporter:
+    apiPort: 9003
+    defaultClusterId: "cluster.local" # set to the same value as clusterName
+    resources:
+      requests:
+        cpu: 10m
+        memory: 55Mi
+      limits:
+        memory: 1Gi
+    # Write endpoints stay disabled (no admin token).
+    adminToken:
+      enabled: false
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      capabilities:
+        drop: ["ALL"]
+  # Not used by Sightline.
+  ui:
+    enabled: false
+  mcp:
+    enabled: false
+  cloudCost:
+    enabled: false
+  prometheus:
+    internal:
+      enabled: true
+      serviceName: prometheus-server
+      namespaceName: prometheus-system
+      port: 80
+    # For Amazon Managed Service for Prometheus, see the OpenCost docs (opencost.prometheus.amp).

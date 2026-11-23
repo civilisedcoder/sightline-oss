@@ -1,0 +1,187 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Sightline member-account role (read-only) for AWS Organizations scans.
+  StackSet friendly: no exports, no account-specific values. Deploy once per
+  member account (IAM is global — one region per account). Trusted by the
+  Sightline org role in the management / delegated-admin account, with the
+  same External ID as the org connection.
+
+Parameters:
+  MemberRoleName:
+    Type: String
+    Default: SightlineReadOnly
+    AllowedPattern: "[\\w+=,.@-]{1,64}"
+    Description: Role name Sightline assumes in every member account (org connection "member role name").
+
+  TrustedOrgRoleArn:
+    Type: String
+    AllowedPattern: "arn:aws[a-z-]*:iam::\\d{12}:role/.+"
+    Description: >
+      ARN of the Sightline org role in the management or delegated-admin
+      account (e.g. arn:aws:iam::MANAGEMENT_ACCOUNT_ID:role/SightlineOrgScanner).
+
+  ExternalId:
+    Type: String
+    NoEcho: true
+    MinLength: 8
+    Description: External ID of the Sightline org connection (same value as the org role trust policy).
+
+  BedrockInvocationLogBucket:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[a-z0-9.*-]{0,63}$"
+    Description: >
+      Optional, off by default. S3 bucket that receives Bedrock model invocation
+      logs (a trailing * pattern is allowed for StackSets). Adds
+      bedrock:GetModelInvocationLoggingConfiguration, s3:ListBucket under the
+      log prefix and s3:GetObject on AWSLogs/<this account>/BedrockModelInvocationLogs/*
+      only (large-body data/ objects are denied). Add kms:Decrypt yourself if the
+      bucket uses SSE-KMS. Used for per-request Bedrock cost attribution.
+
+Conditions:
+  EnableBedrockInvocationLogs: !Not [!Equals [!Ref BedrockInvocationLogBucket, ""]]
+
+Resources:
+  MemberRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref MemberRoleName
+      Description: Sightline read-only member-account scanner (AWS Organizations)
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: SightlineOrgMemberAssumeRole
+            Effect: Allow
+            Principal:
+              AWS: !Ref TrustedOrgRoleArn
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: SightlineReadOnlyScan
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: AccessAnalyzerRead
+                Effect: Allow
+                Action:
+                  - access-analyzer:ListAnalyzers
+                  - access-analyzer:ListFindings
+                  - access-analyzer:GetAnalyzer
+                  - access-analyzer:GetFinding
+                Resource: "*"
+              - Sid: S3PublicAccessBlockRead
+                Effect: Allow
+                Action:
+                  - s3:ListAllMyBuckets
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketLocation
+                Resource: "*"
+              - Sid: IamHygieneRead
+                Effect: Allow
+                Action:
+                  - iam:GetAccountSummary
+                  - iam:ListUsers
+                  - iam:ListAccessKeys
+                  - iam:GetAccessKeyLastUsed
+                Resource: "*"
+              - Sid: CostIdleResourcesRead
+                Effect: Allow
+                Action:
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeSnapshots
+                  - ec2:DescribeAddresses
+                  - ec2:DescribeNatGateways
+                  - elasticloadbalancing:DescribeLoadBalancers
+                  - elasticloadbalancing:DescribeTargetGroups
+                  - elasticloadbalancing:DescribeTargetHealth
+                  - rds:DescribeDBInstances
+                  - logs:DescribeLogGroups
+                  - logs:ListTagsForResource
+                  - rds:DescribeDBSnapshots
+                  - ecs:ListClusters
+                  - ecs:DescribeClusters
+                  - ecs:ListServices
+                  - ecs:DescribeServices
+                  - ecs:ListTagsForResource
+                  - eks:ListClusters
+                  - eks:DescribeCluster
+                  - eks:ListNodegroups
+                  - eks:DescribeNodegroup
+                  - eks:ListFargateProfiles
+                  - eks:DescribeClusterVersions
+                  - ec2:DescribeInstances
+                  - cloudwatch:GetMetricData
+                Resource: "*"
+              - Sid: RegionDiscoveryRead
+                Effect: Allow
+                Action:
+                  - ec2:DescribeRegions
+                Resource: "*"
+              - Sid: CostExplorerRead
+                Effect: Allow
+                Action:
+                  - ce:GetCostAndUsage
+                  - ce:GetCostAndUsageWithResources
+                  - ce:GetDimensionValues
+                  - ce:GetAnomalies
+                  - ce:GetAnomalyMonitors
+                  - ce:GetSavingsPlansPurchaseRecommendation
+                  - ce:GetReservationPurchaseRecommendation
+                  - ce:GetSavingsPlansCoverage
+                  - ce:GetSavingsPlansUtilization
+                  - ce:GetReservationCoverage
+                  - ce:GetReservationUtilization
+                  - budgets:ViewBudget
+                Resource: "*"
+              - Sid: AiSpendBedrockRead
+                Effect: Allow
+                Action:
+                  - bedrock:ListFoundationModels
+                  - bedrock:ListInferenceProfiles
+                  - bedrock:GetInferenceProfile
+                  - bedrock:ListTagsForResource
+                  - cloudwatch:ListMetrics
+                Resource: "*"
+              - Sid: StsIdentity
+                Effect: Allow
+                Action:
+                  - sts:GetCallerIdentity
+                Resource: "*"
+        - !If
+          - EnableBedrockInvocationLogs
+          - PolicyName: SightlineBedrockInvocationLogsRead
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Sid: BedrockInvocationLoggingConfigRead
+                  Effect: Allow
+                  Action:
+                    - bedrock:GetModelInvocationLoggingConfiguration
+                  Resource: "*"
+                - Sid: BedrockInvocationLogsList
+                  Effect: Allow
+                  Action:
+                    - s3:ListBucket
+                  Resource: !Sub "arn:${AWS::Partition}:s3:::${BedrockInvocationLogBucket}"
+                  Condition:
+                    StringLike:
+                      s3:prefix: !Sub "*AWSLogs/${AWS::AccountId}/BedrockModelInvocationLogs/*"
+                - Sid: BedrockInvocationLogsRead
+                  Effect: Allow
+                  Action:
+                    - s3:GetObject
+                  Resource: !Sub "arn:${AWS::Partition}:s3:::${BedrockInvocationLogBucket}/*AWSLogs/${AWS::AccountId}/BedrockModelInvocationLogs/*"
+                - Sid: NeverReadLargeBodyObjects
+                  Effect: Deny
+                  Action:
+                    - s3:GetObject
+                  Resource: !Sub "arn:${AWS::Partition}:s3:::${BedrockInvocationLogBucket}/*BedrockModelInvocationLogs/*/data/*"
+          - !Ref AWS::NoValue
+
+Outputs:
+  MemberRoleArn:
+    Description: Role Sightline assumes in this member account
+    Value: !GetAtt MemberRole.Arn

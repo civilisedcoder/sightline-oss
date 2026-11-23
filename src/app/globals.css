@@ -1,0 +1,456 @@
+:root {
+  --bg: #0b1220;
+  --surface: #121a2b;
+  --border: #243049;
+  --text: #e8eefc;
+  --muted: #9aa8c7;
+  --accent: #5b8cff;
+  --critical: #ff4d6d;
+  --high: #ff8a4c;
+  --medium: #f5c542;
+  --low: #6bcb77;
+  --info: #7aa2ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+  margin: 0 0 0.5rem;
+}
+
+.subtitle {
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+
+.toolbar {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+button,
+.button {
+  background: var(--accent);
+  color: #fff;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.85rem;
+}
+
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.card-title {
+  font-weight: 650;
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.severity-critical {
+  background: color-mix(in srgb, var(--critical) 25%, transparent);
+  color: var(--critical);
+}
+.severity-high {
+  background: color-mix(in srgb, var(--high) 25%, transparent);
+  color: var(--high);
+}
+.severity-medium {
+  background: color-mix(in srgb, var(--medium) 22%, transparent);
+  color: var(--medium);
+}
+.severity-low {
+  background: color-mix(in srgb, var(--low) 22%, transparent);
+  color: var(--low);
+}
+.severity-info {
+  background: color-mix(in srgb, var(--info) 22%, transparent);
+  color: var(--info);
+}
+
+.pillar {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.fix {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0.35rem 0;
+}
+
+.fix strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nav {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.nav a {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.empty {
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.field span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.field input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+}
+
+.field input:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-color: var(--accent);
+}
+
+.code-block {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+a.button {
+  display: inline-block;
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.button:hover {
+  text-decoration: none;
+  filter: brightness(1.1);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.severity-summary .severity-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.money-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.money-card .money-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.money-card .money-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0.25rem 0;
+}
+
+.money-saving .money-value {
+  color: var(--low);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  padding: 0;
+}
+
+.opp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.opp-table th,
+.opp-table td {
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.opp-table th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--surface-2);
+}
+
+.opp-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.money-cell {
+  white-space: nowrap;
+}
+
+.confidence-high {
+  background: color-mix(in srgb, var(--low) 22%, transparent);
+  color: var(--low);
+}
+.confidence-medium {
+  background: color-mix(in srgb, var(--medium) 22%, transparent);
+  color: var(--medium);
+}
+.confidence-low {
+  background: color-mix(in srgb, var(--high) 22%, transparent);
+  color: var(--high);
+}
+
+/* Multi-region scan controls */
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.inline-field span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.inline-field input,
+.inline-field select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.inline-field input {
+  min-width: 16rem;
+}
+
+.scan-run summary {
+  cursor: pointer;
+}
+
+.run-table {
+  margin-top: 0.75rem;
+}
+
+.run-succeeded {
+  background: color-mix(in srgb, var(--low) 22%, transparent);
+  color: var(--low);
+}
+.run-partial {
+  background: color-mix(in srgb, var(--medium) 22%, transparent);
+  color: var(--medium);
+}
+.run-failed {
+  background: color-mix(in srgb, var(--critical) 25%, transparent);
+  color: var(--critical);
+}
+.run-running {
+  background: color-mix(in srgb, var(--info) 22%, transparent);
+  color: var(--info);
+}
+
+.region-badge {
+  background: var(--surface-2);
+  color: var(--text);
+  text-transform: none;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opp-table tbody tr.selected-row {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* Multi-account (AWS Organizations) */
+.region-badge,
+.run-table .badge {
+  white-space: nowrap;
+}
+
+.run-table .badge {
+  margin: 0 0.25rem 0.25rem 0;
+}
+
+.run-table td.meta {
+  overflow-wrap: anywhere;
+  min-width: 12rem;
+}
+
+.recommendation-cell {
+  min-width: 16rem;
+}
+
+.account-cell {
+  min-width: 9rem;
+}
+
+.field select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+}
+
+.explain-panel {
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 6px;
+  max-width: 42rem;
+}
+
+.explain-panel ul,
+.explain-panel ol {
+  margin: 0.25rem 0 0.5rem 1.1rem;
+  padding: 0;
+}
+
+.explain-warning {
+  color: #f5b041;
+}
+
+/* Ask Sightline: executed query, shown beside each answer table */
+.ask-query {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+.ask-query dt {
+  color: var(--muted, #6b7280);
+}
+.ask-query dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

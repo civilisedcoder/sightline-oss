@@ -1,0 +1,57 @@
+/**
+ * Which paths are public vs gated. Pure (no Next imports) so it is unit-tested
+ * and shared by middleware.
+ *
+ * Public: marketing landing `/`, `/demo` (fixture data only), `/login`,
+ * dashboard share links (`/share/<token>`, token checked by the page),
+ * the login/logout APIs, and static assets. Everything else — every app page
+ * and every other /api/* route — requires SIGHTLINE_API_SECRET.
+ */
+
+export type RouteAccess = "public" | "private-page" | "private-api";
+
+const PUBLIC_PAGES = ["/", "/demo", "/login", "/pricing", "/product", "/docs"];
+/** No session needed: login flows, and the cron endpoint (it verifies its own signed token). */
+const PUBLIC_API = ["/api/auth/login", "/api/auth/mfa/verify", "/api/auth/logout", "/api/auth/oidc/login", "/api/auth/oidc/callback", "/api/auth/saml/login", "/api/auth/saml/acs", "/api/auth/saml/metadata", "/api/cron/run"];
+const PUBLIC_PREFIXES = ["/_next/"];
+const PUBLIC_FILES = ["/favicon.ico", "/robots.txt", "/sitemap.xml", "/icon.svg"];
+
+function normalise(pathname: string): string {
+  if (pathname.length > 1 && pathname.endsWith("/")) return pathname.replace(/\/+$/, "") || "/";
+  return pathname;
+}
+
+export function classifyPath(rawPathname: string): RouteAccess {
+  const pathname = normalise(rawPathname);
+  if (pathname === "/api" || pathname.startsWith("/api/")) {
+    // The public API and MCP server authenticate scoped API keys in the handler.
+    if (pathname === "/api/mcp" || pathname.startsWith("/api/v1/")) return "public";
+    // External dashboard share links: the handler verifies the share token.
+    if (/^\/api\/share\/[^/]+\/pdf$/.test(pathname)) return "public";
+    // OTLP ingest: the handler verifies the telemetry connection token.
+    if (/^\/api\/otlp\/v1\/[^/]+$/.test(pathname)) return "public";
+    // Kong AI Gateway http-log ingest: the handler verifies the Kong connection token.
+    if (pathname === "/api/kong/v1/log") return "public";
+    return PUBLIC_API.includes(pathname) ? "public" : "private-api";
+  }
+  if (PUBLIC_PAGES.includes(pathname)) return "public";
+  if (pathname.startsWith("/demo/") || pathname.startsWith("/docs/")) return "public";
+  if (/^\/screenshots\/[a-z0-9-]+\.webp$/.test(pathname)) return "public";
+  // Share link pages (/share/<token>): the page resolves the token itself.
+  if (/^\/share\/[^/]+$/.test(pathname)) return "public";
+  if (PUBLIC_FILES.includes(pathname)) return "public";
+  if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) return "public";
+  return "private-page";
+}
+
+/**
+ * Post-login redirect target from `?next=`. Only same-origin relative paths
+ * are allowed ("/x"), so `//evil.com`, `/\evil.com` or absolute URLs can't
+ * turn the login page into an open redirect.
+ */
+export function safeNextPath(raw: string | null | undefined, fallback = "/app"): string {
+  const v = (raw ?? "").trim();
+  if (!v.startsWith("/") || v.startsWith("//") || v.includes("\\") || /[\u0000-\u001f]/.test(v)) return fallback;
+  if (classifyPath(v.split(/[?#]/)[0]) === "public" && !v.startsWith("/demo")) return fallback;
+  return v;
+}

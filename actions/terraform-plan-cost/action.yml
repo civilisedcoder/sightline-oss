@@ -1,0 +1,51 @@
+name: Sightline Terraform plan cost
+description: >-
+  Prices a Terraform plan with Sightline's verified AWS list prices and posts or
+  updates one cost comment on the pull request. Read-only: it never runs
+  terraform, never calls AWS, never applies and never merges.
+author: Sightline
+branding:
+  icon: dollar-sign
+  color: green
+inputs:
+  plan-json:
+    description: Path to `terraform show -json <planfile>` output.
+    required: true
+  currency:
+    description: Display currency (USD or any ISO code, e.g. GBP). Non-USD needs fx-rate.
+    required: false
+    default: USD
+  fx-rate:
+    description: Units of `currency` per 1 USD, e.g. 0.79 for GBP. AWS publishes list prices in USD only, so Sightline never guesses a rate.
+    required: false
+  aws-region:
+    description: Region for resources whose region the plan doesn't show (used only as a fallback).
+    required: false
+  fail-on-increase:
+    description: Fail the step when the monthly increase (in `currency`) is above this amount. Leave empty to never fail.
+    required: false
+  comment:
+    description: "auto (comment on pull requests), false (job summary only)."
+    required: false
+    default: auto
+  title:
+    description: Optional label for the comment heading, e.g. the Terraform root. Each distinct title gets its own comment, so several roots in one PR do not overwrite each other.
+    required: false
+  github-token:
+    description: Token used only to create/update the cost comment. Needs pull-requests write.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  monthly-delta:
+    description: Monthly cost change of the priced changed resources, in `currency`.
+  monthly-before:
+    description: Monthly cost of the priced changed resources before the change.
+  monthly-after:
+    description: Monthly cost of the priced changed resources after the change.
+  unpriced-count:
+    description: Changed resources Sightline could not price.
+  currency:
+    description: The display currency.
+runs:
+  using: node24
+  main: dist/index.mjs

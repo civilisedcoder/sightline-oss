@@ -1,0 +1,7 @@
+{
+  "name": "sightline-cdk-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "aws-cdk-lib": "2.170.0", "constructs": "10.4.2" },
+  "devDependencies": { "aws-cdk": "2.170.0", "ts-node": "10.9.2", "typescript": "5.6.3", "@types/node": "22.9.0" }
+}

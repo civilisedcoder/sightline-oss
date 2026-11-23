@@ -1,0 +1,247 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Sightline scheduler (optional, in-account). EventBridge Scheduler invokes a small
+  Lambda that signs a single-use token with SIGHTLINE_CRON_SECRET (read from an SSM
+  SecureString you create) and calls POST <SightlineUrl>/api/cron/run for the scan,
+  alerts and digest jobs. No access to your resources; Sightline itself stays read-only.
+
+Parameters:
+  SightlineUrl:
+    Type: String
+    Description: Base URL of your Sightline deployment, e.g. https://sightline.internal.example.com
+    AllowedPattern: "^https?://[^\\s/]+(/[^\\s]*)?$"
+  CronSecretParameterName:
+    Type: String
+    Default: /sightline/cron-secret
+    Description: >-
+      Name of an SSM SecureString holding the same value as SIGHTLINE_CRON_SECRET (32+ chars).
+      Create it first: aws ssm put-parameter --name /sightline/cron-secret --type SecureString --value "$(openssl rand -hex 32)"
+    AllowedPattern: "^/[A-Za-z0-9_./-]{1,1000}$"
+  CronSecretKmsKeyArn:
+    Type: String
+    Default: ""
+    Description: Customer-managed KMS key that encrypts the parameter (leave blank for the AWS-managed aws/ssm key).
+  ScanSchedule:
+    Type: String
+    Default: cron(0 5 * * ? *)
+    Description: When to run the AWS scan (EventBridge Scheduler expression).
+  AlertsSchedule:
+    Type: String
+    Default: cron(0 7 * * ? *)
+    Description: >-
+      When to evaluate anomalies, budgets and new opportunities. Each run can make up to
+      ~7 Cost Explorer requests (about $0.01 each) when anomaly/budget rules exist.
+  DigestSchedule:
+    Type: String
+    Default: cron(0 8 * * ? *)
+    Description: Daily check; the digest is only sent on the weekday chosen in Admin → Notifications.
+  IacSchedule:
+    Type: String
+    Default: rate(1 hour)
+    Description: >-
+      How often to check Sightline's IaC pull requests for merges and closes (read-only
+      git host calls; PR-status notifications). Skipped when the IaC agent is paused or
+      no PR is open. No AWS cost.
+  ScheduleTimezone:
+    Type: String
+    Default: UTC
+  ScheduleState:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+  SubnetIds:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: Private subnets, if Sightline is only reachable inside a VPC (leave blank otherwise).
+  SecurityGroupIds:
+    Type: CommaDelimitedList
+    Default: ""
+
+Conditions:
+  UseVpc: !Not [!Equals [!Join ["", !Ref SubnetIds], ""]]
+  UseCmk: !Not [!Equals [!Ref CronSecretKmsKeyArn, ""]]
+
+Resources:
+  TriggerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !If [UseVpc, !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole", !Ref AWS::NoValue]
+      Policies:
+        - PolicyName: read-cron-secret
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${CronSecretParameterName}
+              - !If
+                - UseCmk
+                - Effect: Allow
+                  Action: kms:Decrypt
+                  Resource: !Ref CronSecretKmsKeyArn
+                - !Ref AWS::NoValue
+
+  TriggerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-trigger
+      RetentionInDays: 30
+
+  TriggerFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: TriggerLogs
+    Properties:
+      FunctionName: !Sub ${AWS::StackName}-trigger
+      Runtime: nodejs24.x
+      Handler: index.handler
+      Timeout: 300
+      MemorySize: 128
+      Role: !GetAtt TriggerRole.Arn
+      Environment:
+        Variables:
+          SIGHTLINE_URL: !Ref SightlineUrl
+          CRON_SECRET_PARAMETER: !Ref CronSecretParameterName
+      VpcConfig: !If
+        - UseVpc
+        - SubnetIds: !Ref SubnetIds
+          SecurityGroupIds: !Ref SecurityGroupIds
+        - !Ref AWS::NoValue
+      Code:
+        # Keep in sync with lambda/index.js (a unit test checks they match).
+        ZipFile: |
+          // Sightline scheduler trigger. EventBridge Scheduler invokes this with
+          // {"job":"scan"|"alerts"|"digest"|"iac"|"all"}; it signs a single-use token with the
+          // cron secret from SSM Parameter Store (SecureString) and POSTs to
+          // <SIGHTLINE_URL>/api/cron/run. It holds no AWS permissions beyond reading
+          // that one parameter, and never logs the secret or the token.
+          const crypto = require("crypto");
+          const { SSMClient, GetParameterCommand } = require("@aws-sdk/client-ssm");
+
+          const JOBS = new Set(["scan", "alerts", "digest", "iac", "all"]);
+          let cached;
+
+          async function cronSecret() {
+            if (cached) return cached;
+            const out = await new SSMClient({}).send(new GetParameterCommand({ Name: process.env.CRON_SECRET_PARAMETER, WithDecryption: true }));
+            cached = out.Parameter && out.Parameter.Value;
+            if (!cached || cached.length < 32) throw new Error("Cron secret parameter is missing or shorter than 32 characters");
+            return cached;
+          }
+
+          exports.handler = async (event) => {
+            const job = event && event.job;
+            if (!JOBS.has(job)) throw new Error("Unknown job");
+            const ts = Math.floor(Date.now() / 1000);
+            const nonce = crypto.randomBytes(16).toString("hex");
+            const mac = crypto.createHmac("sha256", await cronSecret()).update(`v1.${ts}.${nonce}.${job}`).digest("hex");
+            const base = String(process.env.SIGHTLINE_URL || "").replace(/\/+$/, "");
+            const res = await fetch(`${base}/api/cron/run?job=${job}`, { method: "POST", headers: { "x-sightline-cron": `v1.${ts}.${nonce}.${mac}` }, signal: AbortSignal.timeout(280000) });
+            const text = await res.text();
+            console.log(JSON.stringify({ job, status: res.status }));
+            if (res.status >= 400) throw new Error(`Sightline returned HTTP ${res.status}`);
+            return { status: res.status, body: text.slice(0, 2000) };
+          };
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: invoke-trigger
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt TriggerFunction.Arn
+
+  ScanScheduleRule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${AWS::StackName}-scan
+      Description: Sightline AWS scan
+      ScheduleExpression: !Ref ScanSchedule
+      ScheduleExpressionTimezone: !Ref ScheduleTimezone
+      State: !Ref ScheduleState
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt TriggerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"scan"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+  AlertsScheduleRule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${AWS::StackName}-alerts
+      Description: Sightline Anomaly, budget and opportunity alerts
+      ScheduleExpression: !Ref AlertsSchedule
+      ScheduleExpressionTimezone: !Ref ScheduleTimezone
+      State: !Ref ScheduleState
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt TriggerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"alerts"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+  DigestScheduleRule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${AWS::StackName}-digest, ${AWS::StackName}-iac
+      Description: Sightline Weekly digest (sent on the configured weekday)
+      ScheduleExpression: !Ref DigestSchedule
+      ScheduleExpressionTimezone: !Ref ScheduleTimezone
+      State: !Ref ScheduleState
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt TriggerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"digest"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+  IacScheduleRule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${AWS::StackName}-iac
+      Description: Sightline IaC pull request state refresh (read-only)
+      ScheduleExpression: !Ref IacSchedule
+      ScheduleExpressionTimezone: !Ref ScheduleTimezone
+      State: !Ref ScheduleState
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt TriggerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"iac"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+Outputs:
+  TriggerFunctionName:
+    Value: !Ref TriggerFunction
+    Description: Invoke manually with {"job":"alerts"} to test.
+  Schedules:
+    Value: !Sub ${AWS::StackName}-scan, ${AWS::StackName}-alerts, ${AWS::StackName}-digest
