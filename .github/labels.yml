@@ -1,0 +1,15 @@
+# Repository labels (name, colour, description). Kept in sync by the maintainers.
+- { name: bug, color: d73a4a, description: "Something does not work as documented" }
+- { name: enhancement, color: a2eeef, description: "New feature or improvement" }
+- { name: documentation, color: 0075ca, description: "Docs, guides and examples" }
+- { name: good first issue, color: 7057ff, description: "Small, well-scoped, good for a first contribution" }
+- { name: help wanted, color: 008672, description: "Maintainers would welcome a pull request" }
+- { name: needs-triage, color: fbca04, description: "Not yet reviewed by a maintainer" }
+- { name: new-check, color: 1d76db, description: "A new read-only savings or posture check" }
+- { name: area/scans, color: c5def5, description: "Scan engine, checks and economics" }
+- { name: area/cost-explorer, color: c5def5, description: "Cost explorer, reports, dashboards" }
+- { name: area/api, color: c5def5, description: "Public API, OpenAPI, MCP" }
+- { name: area/terraform, color: c5def5, description: "Terraform provider and PR cost Action" }
+- { name: area/deploy, color: c5def5, description: "Container, Compose, Kubernetes, role templates" }
+- { name: security, color: b60205, description: "Security hardening (report vulnerabilities privately)" }
+- { name: dependencies, color: 0366d6, description: "Dependency updates" }

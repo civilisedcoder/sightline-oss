@@ -1,8 +1,14 @@
 /** Explicit publication allowlist. Never resolve a request path on disk. */
 export const DOCS = [
+  { slug: "quickstart", title: "Quickstart", file: "docs/quickstart.md", group: "Start here" },
+  { slug: "architecture", title: "Architecture", file: "docs/architecture.md", group: "Start here" },
+  { slug: "faq", title: "FAQ", file: "docs/faq.md", group: "Start here" },
+  { slug: "comparison", title: "How Sightline compares", file: "docs/comparison.md", group: "Start here" },
   { slug: "user-guide", title: "User Guide", file: "docs/user-guide.md", group: "Start here" },
   { slug: "developer-guide", title: "Developer Guide", file: "docs/developer-guide.md", group: "Start here" },
   { slug: "api", title: "API reference", file: "docs/api-reference.md", group: "Developer reference" },
+  { slug: "permissions", title: "AWS permissions", file: "docs/permissions.md", group: "Developer reference" },
+  { slug: "mcp", title: "MCP server", file: "docs/mcp.md", group: "Developer reference" },
   { slug: "filter-language", title: "Filter language", file: "docs/filter-language.md", group: "Developer reference" },
   { slug: "configuration", title: "Environment reference", file: "docs/configuration.md", group: "Developer reference" },
   { slug: "operations", title: "Operator runbook", file: "docs/operations/runbook.md", group: "Developer reference" },

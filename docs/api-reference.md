@@ -1,5 +1,7 @@
 # Public API reference
 
+> **OpenAPI 3.1:** every deployment serves its description at `/api/v1/openapi.json` (no key needed) and an interactive Swagger UI explorer at `/docs/api/explorer`. The Community contract is checked in as [`docs/openapi.json`](openapi.json) (regenerate with `npm run openapi`); a contract test calls the real handlers with the documented examples and validates every response against it, so it cannot drift. Generate a client with any OpenAPI 3.1 generator, for example `npx @openapitools/openapi-generator-cli generate -i docs/openapi.json -g typescript-fetch -o sightline-client`.
+
 ## Authentication and keys
 
 Admin → API keys creates a named `slk_<id>_<secret>` key. Choose explicit scopes and optional expiry (1–365 days); maximum 50 active keys. Copy plaintext once to a secret store. Only SHA-256 is saved. Revoke immediately on exposure; create a replacement to rotate. Public endpoints accept **only** `Authorization: Bearer <slk_ key>`, not browser cookies, `x-sightline-secret` or the bootstrap API secret.
@@ -834,6 +836,7 @@ These UI/internal routes are listed for completeness from the RBAC table, not pr
 | `/api/auth/saml/metadata` (Enterprise) | GET: public |
 | `/api/auth/me` | GET: viewer |
 | `/api/cron/run` | POST: cron |
+| `/api/health` | GET: public |
 | `/api/admin/api-keys` | GET: admin; POST: admin |
 | `/api/admin/api-keys/[id]` | DELETE: admin |
 | `/api/ask` (Enterprise) | GET: viewer; POST: viewer |

@@ -7,6 +7,7 @@ import { API_POLICY } from "@/lib/auth/rbac";
 import { FilePlatformStore, PgPlatformStore } from "@/lib/platform/store";
 import { rateLimited } from "@/lib/public-api/keys";
 import { GET } from "@/app/api/v1/openapi.json/route";
+import { hasEe } from "@/lib/plugins/ee";
 
 function routes(dir: string, base = "/api/v1"): string[] {
   const out: string[] = [];
@@ -58,7 +59,10 @@ describe("OpenAPI document", () => {
     assert.equal(doc.openapi, "3.1.0");
     assert.equal(doc.servers[0].url, "https://sl.example");
     assert.equal(doc.paths["/api/v1/opportunities"].get["x-required-scope"], "opportunities:read");
-    assert.ok(doc.paths["/api/v1/iac/changes"].get.responses["429"]);
+    assert.ok(doc.paths["/api/v1/reports"].get.responses["429"]);
+    // Enterprise operations appear only in builds that include ee/ (marked), never in Community builds.
+    if (await hasEe()) assert.equal(doc.paths["/api/v1/iac/changes"].get["x-sightline-edition"], "enterprise");
+    else assert.equal(doc.paths["/api/v1/iac/changes"], undefined);
     assert.equal(doc.paths["/api/v1/reports"].post["x-required-scope"], "reports:write");
     assert.equal(doc.paths["/api/v1/virtual-tags/{id}"].delete["x-required-scope"], "virtual-tags:write");
     assert.equal(doc.paths["/api/v1/budgets"].post["x-required-scope"], "budgets:write");
@@ -89,7 +93,7 @@ describe("OpenAPI document", () => {
     assert.deepEqual(pts.parameters.map((p: { name: string; in: string }) => `${p.in}:${p.name}`), ["path:id", "query:mode"]);
     assert.equal(doc.paths["/api/v1/unit-metrics/{id}/points"].delete["x-required-scope"], "unit-metrics:write");
     assert.equal(doc.paths["/api/v1/unit-metrics/{id}/sync"], undefined, "CloudWatch sync stays session-only");
-    assert.deepEqual(Object.keys(doc.paths).length, new Set(V1_OPERATIONS.map((o) => o.path)).size);
+    assert.deepEqual(Object.keys(openApiDocument(undefined, { enterprise: true }).paths).length, new Set(V1_OPERATIONS.map((o) => o.path)).size);
     assert.equal(openApiDocument().servers, undefined);
   });
 });

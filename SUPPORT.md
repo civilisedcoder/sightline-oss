@@ -1,0 +1,9 @@
+# Getting help
+
+- **Read first:** the [Quickstart](docs/quickstart.md), [FAQ](docs/faq.md) and [User Guide troubleshooting](docs/user-guide.md#15-faq-and-troubleshooting).
+- **Questions, ideas, show and tell:** [GitHub Discussions](https://github.com/civilisedcoder/sightline-oss/discussions).
+- **Bugs:** open an [issue](https://github.com/civilisedcoder/sightline-oss/issues/new/choose) with the bug template. Include the version from `/api/health` and steps to reproduce, ideally on `/demo`.
+- **Security vulnerabilities:** report privately as described in [SECURITY.md](SECURITY.md).
+- **Commercial support, SSO, hosting:** Sightline Enterprise through [SignalCost](https://signalcost.com).
+
+Community support is best effort by maintainers and contributors. Please never post credentials, API keys, External IDs, real account IDs or bills.

@@ -41,6 +41,7 @@ export const API_POLICY: Record<string, Methods> = {
   "/api/auth/saml/metadata": { GET: "public" },
   "/api/auth/me": { GET: "viewer" },
   "/api/cron/run": { POST: "cron" },
+  "/api/health": { GET: "public" },
   "/api/v1/openapi.json": { GET: "public" },
   "/api/v1/me": { GET: "api-key" },
   "/api/v1/filters/validate": { GET: "api-key", POST: "api-key" },

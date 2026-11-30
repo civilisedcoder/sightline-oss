@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest a check, report, integration or improvement.
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bigger ideas are easier to shape in [Discussions → Ideas](https://github.com/civilisedcoder/sightline-oss/discussions/categories/ideas) first.
+        Sightline's rules: scans stay read-only and least privilege, and code (not AI) calculates every figure.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What cost, visibility or workflow problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should Sightline do? For a new check, which API calls and IAM actions would it need, and how would the saving be priced?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and workarounds
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this.

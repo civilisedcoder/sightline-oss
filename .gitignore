@@ -51,3 +51,9 @@ terraform-provider-sightline/**/terraform.tfstate*
 
 # GoReleaser output
 terraform-provider-sightline/dist/
+
+# Swagger UI copied from node_modules by scripts/copy-swagger-ui.mjs
+/public/vendor/
+
+# Documentation site source and output (npm run docs:site)
+/.docs-site/

@@ -1,0 +1,56 @@
+# Sightline + Postgres in one command. Secrets come from .env (see .env.example);
+# scripts/quickstart.sh writes one with random values and starts the stack.
+#   ./scripts/quickstart.sh        # or: cp .env.example .env, fill it in, docker compose up -d
+# Open http://localhost:3000 (sample data at /demo; sign in at /login with SIGHTLINE_API_SECRET).
+name: sightline
+
+services:
+  sightline:
+    image: ${SIGHTLINE_IMAGE:-ghcr.io/civilisedcoder/sightline:latest}
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${SIGHTLINE_PORT:-3000}:3000"
+    environment:
+      SIGHTLINE_API_SECRET: ${SIGHTLINE_API_SECRET:?set SIGHTLINE_API_SECRET in .env (scripts/quickstart.sh does this)}
+      SIGHTLINE_ENCRYPTION_KEY: ${SIGHTLINE_ENCRYPTION_KEY:?set SIGHTLINE_ENCRYPTION_KEY in .env}
+      DATABASE_URL: postgres://sightline:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/sightline
+      SIGHTLINE_PUBLIC_URL: ${SIGHTLINE_PUBLIC_URL:-http://localhost:3000}
+      SIGHTLINE_CURRENCY: ${SIGHTLINE_CURRENCY:-USD}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      # Real scans need read-only AWS credentials. Prefer an instance/task role; for a
+      # laptop, mount your AWS config read-only and pick a profile (see docs/quickstart.md):
+      # AWS_PROFILE: sightline-read-only
+    volumes:
+      # Settings that live on disk even with Postgres (explainer config and cache, setup state).
+      - sightline-data:/app/.data
+      # - ${HOME}/.aws:/home/node/.aws:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sightline
+      POSTGRES_DB: sightline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sightline -d sightline"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:
+  sightline-data:

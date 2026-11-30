@@ -43,5 +43,5 @@ export default defineConfig([
       ],
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", ".sightline/**", "deploy/**/*.js", "fixtures/**", "actions/*/dist/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", ".sightline/**", "deploy/**/*.js", "fixtures/**", "actions/*/dist/**", "public/vendor/**", ".docs-site/**"]),
 ]);

@@ -1,0 +1,15 @@
+# Keep the build context small and free of local state or secrets.
+.git
+node_modules
+.next
+.data
+.env
+.env*.local
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+screenshots
+docs/test-evidence
+coverage
+terraform-provider-sightline/**/*.go
+terraform-provider-sightline/dist

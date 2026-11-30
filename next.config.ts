@@ -3,6 +3,8 @@ import { legacyRedirects } from "./src/lib/modules/redirects";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The container image (Dockerfile) builds a self-contained server; `npm start` keeps the normal layout.
+  ...(process.env.SIGHTLINE_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   // Pre-module routes (/findings, /ai-spend, …) move into /aws/* and /llm/*.
   async redirects() {
     return legacyRedirects();

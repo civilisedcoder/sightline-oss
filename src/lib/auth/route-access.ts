@@ -4,7 +4,7 @@
  *
  * Public: marketing landing `/`, `/demo` (fixture data only), `/login`,
  * dashboard share links (`/share/<token>`, token checked by the page),
- * the login/logout APIs, and static assets. Everything else — every app page
+ * the login/logout APIs, the data-free health probe, and static assets. Everything else — every app page
  * and every other /api/* route — requires SIGHTLINE_API_SECRET.
  */
 
@@ -12,8 +12,9 @@ export type RouteAccess = "public" | "private-page" | "private-api";
 
 const PUBLIC_PAGES = ["/", "/demo", "/login", "/pricing", "/product", "/docs"];
 /** No session needed: login flows, and the cron endpoint (it verifies its own signed token). */
-const PUBLIC_API = ["/api/auth/login", "/api/auth/mfa/verify", "/api/auth/logout", "/api/auth/oidc/login", "/api/auth/oidc/callback", "/api/auth/saml/login", "/api/auth/saml/acs", "/api/auth/saml/metadata", "/api/cron/run"];
-const PUBLIC_PREFIXES = ["/_next/"];
+const PUBLIC_API = ["/api/auth/login", "/api/auth/mfa/verify", "/api/auth/logout", "/api/auth/oidc/login", "/api/auth/oidc/callback", "/api/auth/saml/login", "/api/auth/saml/acs", "/api/auth/saml/metadata", "/api/cron/run", "/api/health"];
+/** /vendor/swagger-ui/: the API explorer's bundled Swagger UI (scripts/copy-swagger-ui.mjs). */
+const PUBLIC_PREFIXES = ["/_next/", "/vendor/swagger-ui/"];
 const PUBLIC_FILES = ["/favicon.ico", "/robots.txt", "/sitemap.xml", "/icon.svg"];
 
 function normalise(pathname: string): string {

@@ -1,0 +1,14 @@
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What would you like Sightline to do, and what problem does it solve for you?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Your setup (accounts, scale, services) and how you handle this today. No account IDs or bills, please.

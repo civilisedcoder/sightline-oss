@@ -99,3 +99,8 @@ test("public product, docs and screenshot routes do not open neighbouring app ro
   for (const p of ["/pricing", "/product", "/docs", "/docs/user/getting-started", "/screenshots/aws-overview.webp"]) assert.equal(classifyPath(p), "public", p);
   for (const p of ["/docs-private", "/product/private", "/screenshots-private", "/api/docs", "/aws/reports"]) assert.notEqual(classifyPath(p), "public", p);
 });
+
+test("API explorer and its bundled Swagger UI are public; nothing else under /vendor is", () => {
+  for (const p of ["/docs/api/explorer", "/vendor/swagger-ui/swagger-ui-bundle.js", "/vendor/swagger-ui/swagger-ui.css", "/api/v1/openapi.json"]) assert.equal(classifyPath(p), "public", p);
+  for (const p of ["/vendor", "/vendor/other.js", "/vendor/swagger-ui-private/x.js"]) assert.notEqual(classifyPath(p), "public", p);
+});

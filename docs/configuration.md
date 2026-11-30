@@ -16,7 +16,17 @@ Verified against runtime source, scripts, the Terraform provider and the operato
 | `SIGHTLINE_LLM_STORE` | `memory` makes explainer config/cache ephemeral; file is default. This is separate from provider usage-source configuration. |
 | `SIGHTLINE_PUBLIC_URL` | External HTTPS base URL for notification/report links. Configure behind a trusted reverse proxy. |
 | `PORT` | Next.js listening port (`npm start -- -p ...` also works). Standard Next setting, not a Sightline secret. |
+| `SIGHTLINE_STANDALONE` | Build time only: `1` makes `next build` emit the self-contained server the [Dockerfile](../Dockerfile) packages. Leave unset for `npm start`. |
 | `NODE_ENV` | Next runtime/build mode. Production disables the local IaC sealing escape hatch and normally refuses emulator endpoint overrides. |
+
+## Container and quickstart
+
+| Variable | Meaning and default |
+|---|---|
+| `SIGHTLINE_IMAGE` | Image `docker-compose.yml` runs; default `ghcr.io/civilisedcoder/sightline:latest`. `docker compose up --build` builds it from this checkout instead. |
+| `SIGHTLINE_PORT` | Host port Compose publishes (default 3000); the container always listens on 3000. |
+| `SIGHTLINE_PULL` | `1` makes `scripts/quickstart.sh` use the published image instead of building locally. |
+| `POSTGRES_PASSWORD` | Password of the bundled Postgres container (Compose only). `scripts/quickstart.sh` generates one into `.env`. |
 
 ## Licence (open core)
 

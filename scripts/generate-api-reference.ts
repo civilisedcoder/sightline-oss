@@ -1,6 +1,7 @@
 /** Regenerate checked-in reference without calling AWS, git hosts or customer APIs. */
 import fs from "node:fs";
 import { V1_OPERATIONS } from "../src/lib/public-api/openapi";
+import { EXAMPLES } from "../src/lib/public-api/openapi-schemas";
 import { API_SCOPES } from "../src/lib/public-api/keys";
 import { API_POLICY } from "../src/lib/auth/rbac";
 import { EE_CATALOG, eeFeatureForPath } from "../src/lib/licensing/features";
@@ -8,19 +9,7 @@ import { EE_CATALOG, eeFeatureForPath } from "../src/lib/licensing/features";
 /** Marks operations owned by a Sightline Enterprise feature (they answer 404 without ee/, 402 without a licence). */
 const edition = (path: string) => { const f = eeFeatureForPath(path.replace("[id]", "x")); return f ? ` **Sightline Enterprise** (${EE_CATALOG[f].name}).` : ""; };
 
-const bodies: Record<string, object> = {
- reports: { name: "Service spend", params: "groupBy=service&metric=amortized", filter: "costs.provider = 'aws' AND tags.env != 'dev'", range: { kind: "month-to-date" }, chart: "stacked", folder: "Finance", forecast: true },
- "virtual-tags": { key: "Team", defaultValue: "(unallocated)", backfill: true, rules: [{ value: "Compute", conditions: [{ dim: "service", op: "in", values: ["AmazonEC2"] }] }] },
- budgets: { name: "AWS monthly", amount: 1000, alertPercent: 80, scope: { kind: "total", values: [] } },
- dashboards: { name: "FinOps overview", widgets: [{ kind: "report", reportId: "rep-example" }] },
- "notification-channels": { name: "FinOps webhook", kind: "webhook", enabled: true, url: "https://hooks.example.com/sightline", signingSecret: "change-me-at-least-16-chars" },
- "custom-providers": { name: "Datadog", currency: "USD", description: "Monthly FOCUS export" },
- "unit-metrics": { name: "Orders", unit: "order", source: "api", scope: { filters: { service: ["AmazonEC2", "AmazonRDS"] } } },
- "unit-metrics-points": { points: [{ date: "2026-10-01", value: 1200 }, { date: "2026-10-02", value: 1350 }] },
- ask: { question: "What did we spend last month by service, compared with the month before?" },
- filters: { filter: "costs.provider = 'aws' AND (costs.service IN ('AmazonEC2', 'AmazonRDS') OR tags.team LIKE 'pay%')" },
- "notification-rules": { event: "anomaly", channelIds: ["00000000-0000-4000-8000-000000000001"], minAmount: 50, severities: ["medium", "high"] },
-};
+const bodies = EXAMPLES;
 let generated = "\n### Scopes\n\n" + API_SCOPES.map((s) => `- \`${s}\``).join("\n") + "\n\n";
 generated += '### GET /api/v1/openapi.json\n\nPublic OpenAPI 3.1 metadata, no key required.\n\n```sh\ncurl --fail-with-body "$SIGHTLINE_HOST/api/v1/openapi.json"\n```\n\n';
 for (const op of V1_OPERATIONS) {

@@ -1,4 +1,6 @@
+import { eeFeatureForPath } from "@/lib/licensing/features";
 import { API_SCOPES } from "./keys";
+import { EXAMPLES, exampleKey, OP_SCHEMAS, ref, SCHEMAS, TAGS, tagFor } from "./openapi-schemas";
 
 type Op = {
   path: string;
@@ -183,18 +185,34 @@ export const V1_OPERATIONS: Op[] = [
   { path: "/api/v1/custom-providers/[id]/imports", method: "delete", scope: "custom-providers:write", summary: "Clear one month of a custom provider's imported data.", params: [idParam, { name: "month", schema: { type: "string", pattern: "^\\d{4}-\\d{2}$" }, description: "Month to clear (YYYY-MM)." }] },
 ];
 
-export function openApiDocument(serverUrl?: string) {
+/** True when the operation belongs to a Sightline Enterprise feature. */
+export const isEnterpriseOp = (path: string) => Boolean(eeFeatureForPath(path.replace(/\[(\w+)\]/g, "x")));
+
+/**
+ * The OpenAPI 3.1 document. `enterprise: false` leaves out Sightline Enterprise
+ * operations (Community builds, and the checked-in docs/openapi.json); with
+ * `true` they are included and marked `x-sightline-edition: enterprise`.
+ */
+export function openApiDocument(serverUrl?: string, opts: { enterprise?: boolean } = {}) {
+  const enterprise = opts.enterprise ?? true;
   const err = (d: string) => ({ description: d, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } });
   const paths: Record<string, Record<string, object>> = {};
   for (const op of V1_OPERATIONS) {
+    const ee = isEnterpriseOp(op.path);
+    if (ee && !enterprise) continue;
+    const typed = OP_SCHEMAS[`${op.method} ${op.path}`];
     const openPath = op.path.replace(/\[(\w+)\]/g, "{$1}");
     const entry = (paths[openPath] ??= {});
     const opId = `${op.method}${op.path.replace("/api/v1/", "").replace(/\[(\w+)\]/g, "_$1").replace(/\W+(\w)/g, (_m, c: string) => c.toUpperCase())}`;
+    const notes = [op.scope ? `Requires the \`${op.scope}\` scope.` : "Any valid key.", ee ? "Sightline Enterprise: answers 402 without a licence and 404 in Community builds." : ""].filter(Boolean).join(" ");
     entry[op.method] = {
+      tags: [tagFor(op.path)],
       summary: op.summary,
+      description: notes,
       operationId: opId,
       security: [{ apiKey: [] }],
-      ...(op.scope ? { "x-required-scope": op.scope, description: `Requires the \`${op.scope}\` scope.` } : {}),
+      ...(op.scope ? { "x-required-scope": op.scope } : {}),
+      ...(ee ? { "x-sightline-edition": "enterprise" } : {}),
       parameters: (op.params ?? []).map((p) => ({
         in: p.name === "id" && op.path.includes("[id]") ? "path" : "query",
         required: p.name === "id" && op.path.includes("[id]"),
@@ -205,15 +223,24 @@ export function openApiDocument(serverUrl?: string) {
             requestBody: {
               required: true,
               content: {
-                ...(op.body ? { "application/json": { schema: { type: "object", description: "Same shape as the session UI create/update body." } } } : {}),
+                ...(op.body
+                  ? {
+                      "application/json": {
+                        schema: typed?.request ? ref(typed.request) : { type: "object", description: "Same shape as the session UI create/update body." },
+                        ...(EXAMPLES[exampleKey(op.path)] ? { example: EXAMPLES[exampleKey(op.path)] } : {}),
+                      },
+                    }
+                  : {}),
                 ...(op.csv ? { "text/csv": { schema: { type: "string", description: op.csvDescription ?? "FOCUS 1.x CSV (ChargePeriodStart, BilledCost, … columns)." } } } : {}),
               },
             },
           }
         : {}),
       responses: {
-        [String(op.status ?? 200)]: { description: "OK", content: { "application/json": { schema: { type: "object" } } } },
+        [String(op.status ?? 200)]: { description: "OK", content: { "application/json": { schema: typed?.response ?? { type: "object" } } } },
+        ...(op.body || op.csv || op.params?.length ? { "400": err("Invalid id, query parameter or body.") } : {}),
         "401": err("Missing, unknown, revoked or expired key."),
+        ...(ee ? { "402": err("Sightline Enterprise feature without a valid licence.") } : {}),
         "403": err("The key lacks the required scope."),
         "404": err("Resource not found."),
         ...(op.csv && !op.body ? { "413": err(`Upload larger than ${op.maxMb ?? 10} MB.`), "415": err("Body is not a CSV."), "422": err("CSV validation failed; `errors` lists up to 25 line-numbered problems and nothing was stored.") } : {}),
@@ -222,18 +249,22 @@ export function openApiDocument(serverUrl?: string) {
       },
     };
   }
+  const usedTags = new Set(Object.values(paths).flatMap((m) => Object.values(m).map((o) => (o as { tags: string[] }).tags[0])));
   return {
     openapi: "3.1.0",
     info: {
       title: "Sightline public API",
-      version: "1.1.0",
-      description: `Scoped API for FinOps-as-code. Send \`Authorization: Bearer slk_…\`. Scopes: ${API_SCOPES.join(", ")}. Filters use the Sightline filter language (VQL-compatible; validate with POST /api/v1/filters/validate). Write scopes mutate saved reports, virtual tags, budgets, dashboards, notification channels, notification routing rules, custom providers (including FOCUS CSV cost imports) and unit metrics (including their daily values). LLM usage and its cross-source reconciliation are read-only (no AWS changes, no CloudWatch sync, no Send now or test sends, no share-link create/refresh, no PDF export, no live Cost Explorer evaluation). Channel secrets (webhook URLs, signing secrets, SMTP passwords) are write-only and never returned. Schedule channel IDs may be set on write but are never returned on read. Digest / rate-limit / dedupe stay admin-UI-only.`,
+      version: "1.2.0",
+      license: { name: "AGPL-3.0-only", identifier: "AGPL-3.0-only" },
+      description: `Scoped API for FinOps-as-code. Create a key in Admin → API keys and send \`Authorization: Bearer slk_…\`. Scopes: ${API_SCOPES.join(", ")}. Filters use the Sightline filter language (VQL-compatible; validate with POST /api/v1/filters/validate). Write scopes mutate saved reports, virtual tags, budgets, dashboards, notification channels, notification routing rules, custom providers (including FOCUS CSV cost imports) and unit metrics (including their daily values). Nothing here changes AWS, sends a message, creates a share link or evaluates live Cost Explorer data. Channel secrets (webhook URLs, signing secrets, SMTP passwords) are write-only and never returned. Schedule channel IDs may be set on write but are never returned on read. Digest / rate-limit / dedupe stay admin-UI-only. The same keys work with the MCP server at /api/mcp.`,
     },
+    externalDocs: { description: "Sightline documentation", url: "https://github.com/civilisedcoder/sightline-oss/tree/main/docs" },
     ...(serverUrl ? { servers: [{ url: serverUrl }] } : {}),
+    tags: TAGS.filter((t) => usedTags.has(t.name)).map(({ name, description }) => ({ name, description })),
     paths,
     components: {
       securitySchemes: { apiKey: { type: "http", scheme: "bearer", bearerFormat: "slk_<id>_<secret>" } },
-      schemas: { Error: { type: "object", properties: { error: { type: "string" }, detail: { type: "string" }, errors: { type: "array", items: { type: "string" } } }, required: ["error"] } },
+      schemas: SCHEMAS,
     },
   };
 }

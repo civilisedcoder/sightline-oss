@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in Sightline Community does not work as documented.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. **Security issues:** do not file them here; follow the [security policy](https://github.com/civilisedcoder/sightline-oss/security/policy).
+        Never paste credentials, API keys, External IDs, real account IDs or bills. Mask account IDs like `****1234`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Ideally on `/demo` or with the Floci suite, so we can reproduce without your account.
+      placeholder: |
+        1. Run ./scripts/quickstart.sh
+        2. Open /demo/aws/opportunities
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Image tag or commit (`curl -s localhost:3000/api/health`).
+      placeholder: 0.1.0 / ghcr.io/civilisedcoder/sightline:0.1.0 / abc1234
+    validations:
+      required: true
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: How do you run Sightline?
+      options: [Docker Compose (quickstart), Single container, Kubernetes, npm (dev or start), Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: store
+    attributes:
+      label: Storage
+      options: [Postgres, File store (.data), Not sure]
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: [Scans and savings, Cost explorer and reports, Budgets and anomalies, Allocation and unit costs, Kubernetes, AI spend, Public API / MCP, Terraform provider, PR cost Action, Setup and connections, Docs, Other]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines with secrets and account IDs removed.
+      render: text

@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      aws-sdk:
+        patterns: ["@aws-sdk/*"]
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+    commit-message: { prefix: "deps", include: scope }
+  - package-ecosystem: gomod
+    directory: /terraform-provider-sightline
+    schedule: { interval: weekly, day: monday }
+    commit-message: { prefix: "deps(provider)" }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message: { prefix: "ci" }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    commit-message: { prefix: "deps(docker)" }

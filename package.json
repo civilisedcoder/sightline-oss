@@ -5,7 +5,9 @@
   "description": "Sightline \u2014 AI FinOps agent. Read-only AWS cost opportunities + security posture (SaaS or in-account)",
   "license": "AGPL-3.0-only",
   "scripts": {
+    "predev": "node scripts/copy-swagger-ui.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-swagger-ui.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -15,6 +17,9 @@
     "test:real": "SIGHTLINE_PLATFORM_STORE=memory tsx --test --test-concurrency=1 src/lib/platform/__tests__/pg-real.test.ts",
     "test:floci": "bash scripts/floci/run.sh",
     "check:oss": "tsx scripts/check-oss.ts",
+    "openapi": "tsx scripts/generate-openapi.ts",
+    "permissions-doc": "tsx scripts/generate-permissions-doc.ts",
+    "docs:site": "tsx scripts/docs-site/prepare.ts",
     "check:boundary": "tsx scripts/check-ee-boundary.ts",
     "test:aws-emulator": "node scripts/aws-emulator/run.mjs",
     "test:terraform-provider": "cd terraform-provider-sightline && go test ./..."
@@ -47,14 +52,18 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@seriousme/openapi-schema-validator": "2.12.0",
     "@types/node": "^22.10.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "esbuild": "^0.28.2",
     "eslint": "^9.16.0",
     "eslint-config-next": "^16.4.6",
+    "swagger-ui-dist": "5.36.0",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0"
   },

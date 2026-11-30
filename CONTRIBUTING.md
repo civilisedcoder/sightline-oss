@@ -50,11 +50,19 @@ npm run test:core         # unit tests, no AWS calls
 (cd terraform-provider-sightline && go test ./...)
 ```
 
+Generated files have a generator and a `--check` mode in CI: `npm run openapi` (docs/openapi.json, after changing the public API), `npm run permissions-doc` (docs/permissions.md, after changing a role template) and `npx tsx scripts/generate-api-reference.ts` (docs/api-reference.md).
+
+Documentation site: `pip install zensical && npm run docs:site && (cd .docs-site && zensical serve)`. Pages and navigation come from `src/lib/docs/catalog.ts`; add new guides there.
+
+Container: `docker build -t sightline .` or `./scripts/quickstart.sh` for the Compose stack.
+
 `npm run dev` starts the app on http://localhost:3000 with sample data. Tests and local runs never need a real AWS account: use the fixtures, or the [Floci AWS emulator suite](docs/testing/floci.md) (`npm run test:floci`) for end-to-end checks. Never commit credentials, account IDs or customer data; tests use placeholder IDs such as `123456789012`.
 
 ## Pull requests
 
 - Keep each pull request to one change, with tests that cover it.
 - Update the docs (`docs/`, `README.md`) when behaviour or configuration changes. `docs/configuration.md` must list every `SIGHTLINE_*` variable the code reads; a test checks it.
-- CI (typecheck, lint, boundary check, build, core tests, provider tests and DCO) must pass.
+- Add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) for user-facing changes.
+- CI (typecheck, lint, boundary check, generated-docs check, build, core tests, container smoke test, provider tests, CodeQL and DCO) must pass.
+- New to the code? Issues labelled [good first issue](https://github.com/civilisedcoder/sightline-oss/labels/good%20first%20issue) are scoped for a first contribution; comment to claim one.
 - A maintainer reviews and squash-merges.
