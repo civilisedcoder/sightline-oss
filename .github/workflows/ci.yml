@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -32,10 +32,36 @@ jobs:
         run: npm run lint
       - name: No Enterprise imports
         run: npm run check:boundary
+      - name: Generated docs are current (OpenAPI, permissions)
+        run: |
+          npx tsx scripts/generate-openapi.ts --check
+          npx tsx scripts/generate-permissions-doc.ts --check
       - name: Build
         run: npm run build
       - name: Core tests
         run: npm run test:core
+
+  container:
+    name: container image (build and smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -t sightline:ci .
+      - name: Start and probe
+        run: |
+          docker run -d --name sl -p 3000:3000 -e SIGHTLINE_API_SECRET="$(openssl rand -hex 32)" sightline:ci
+          for i in $(seq 1 60); do curl -fsS http://localhost:3000/api/health && break; sleep 2; done
+          curl -fsS -o /dev/null http://localhost:3000/demo
+          curl -fsS -o /dev/null http://localhost:3000/docs/api/explorer
+          curl -fsS http://localhost:3000/api/v1/openapi.json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['openapi']=='3.1.0' and not any('x-sightline-edition' in o for m in d['paths'].values() for o in m.values())"
+          test "$(docker inspect --format '{{.Config.User}}' sightline:ci)" = node
+      - name: Logs on failure
+        if: failure()
+        run: docker logs sl
 
   terraform-provider:
     name: terraform provider (go test)
@@ -45,10 +71,10 @@ jobs:
       run:
         working-directory: terraform-provider-sightline
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: terraform-provider-sightline/go.mod
           cache-dependency-path: terraform-provider-sightline/go.sum
@@ -60,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
