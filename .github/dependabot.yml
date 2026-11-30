@@ -4,13 +4,19 @@ updates:
     directory: /
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 5
+    ignore:
+      # Node.js types follow the runtime major (22), not the latest release.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       aws-sdk:
         patterns: ["@aws-sdk/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       dev-dependencies:
         dependency-type: development
         update-types: [minor, patch]
-    commit-message: { prefix: "deps", include: scope }
+    commit-message: { prefix: "deps" }
   - package-ecosystem: gomod
     directory: /terraform-provider-sightline
     schedule: { interval: weekly, day: monday }
