@@ -65,8 +65,36 @@ jobs:
           v="${TAG#v}"
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {if (f) exit} f' CHANGELOG.md > notes.md
           test -s notes.md || echo "See CHANGELOG.md." > notes.md
-          printf '\n\nContainer image: `ghcr.io/%s/sightline:%s`\n' "${GITHUB_REPOSITORY_OWNER}" "$v" >> notes.md
+          printf '\n\nContainer image: `ghcr.io/%s/sightline:%s`\nHelm chart: `oci://ghcr.io/%s/charts/sightline:%s`\n' "${GITHUB_REPOSITORY_OWNER}" "$v" "${GITHUB_REPOSITORY_OWNER}" "$v" >> notes.md
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           body_path: notes.md
           prerelease: ${{ contains(github.ref_name, '-') }}
+
+  chart:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.16.4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package and push the Helm chart
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm package charts/sightline --version "$v" --app-version "$v"
+          helm push "sightline-${v}.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts"

@@ -103,3 +103,66 @@ jobs:
             fi
           done
           exit $missing
+
+  chart:
+    name: helm chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.16.4
+      - uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
+      - name: helm lint and kubeconform
+        run: |
+          helm lint charts/sightline --strict -f charts/sightline/ci/quickstart-values.yaml
+          curl -sSL -o /tmp/kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
+          tar -C /tmp -xzf /tmp/kubeconform.tar.gz kubeconform
+          helm template sl charts/sightline -f charts/sightline/ci/quickstart-values.yaml | /tmp/kubeconform -strict -summary
+      - name: chart-testing lint
+        run: ct lint --charts charts/sightline --validate-maintainers=false --check-version-increment=false
+
+  kind:
+    name: helm install (kind)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.16.4
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: sightline-ci
+          wait: 120s
+      - name: Build and load image
+        run: |
+          docker build -t sightline:ci .
+          docker pull postgres:17-alpine
+          kind load docker-image sightline:ci --name sightline-ci
+          kind load docker-image postgres:17-alpine --name sightline-ci
+      - name: Install chart and probe /api/health
+        run: |
+          kubectl create namespace sightline
+          kubectl -n sightline create secret generic sightline \
+            --from-literal=api-secret="$(openssl rand -hex 32)" \
+            --from-literal=encryption-key="$(openssl rand -base64 32)" \
+            --from-literal=postgres-password="$(openssl rand -hex 24)"
+          helm upgrade --install sightline charts/sightline -n sightline \
+            --set existingSecret=sightline \
+            --set image.repository=sightline --set image.tag=ci --set image.pullPolicy=Never \
+            --set persistence.enabled=false --set postgresql.persistence.enabled=false \
+            --wait --timeout 180s
+          kubectl -n sightline rollout status deploy/sightline --timeout=180s
+          kubectl -n sightline port-forward svc/sightline 3000:3000 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/api/health && break; sleep 2; done
+          curl -fsS -o /dev/null http://127.0.0.1:3000/demo
+          curl -fsS http://127.0.0.1:3000/api/v1/openapi.json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['openapi']=='3.1.0'"
+      - name: Logs on failure
+        if: failure()
+        run: kubectl -n sightline get pods,svc,events && kubectl -n sightline logs deploy/sightline --tail=80 || true
