@@ -374,7 +374,9 @@ run_k8s() {
   kind create cluster --name "$CLUSTER" --wait 120s
   kind load docker-image "$IMAGE" --name "$CLUSTER"
   # Postgres is pulled on the host and loaded in; the kind node may not reach Docker Hub.
-  docker image inspect postgres:17-alpine >/dev/null 2>&1 || docker pull postgres:17-alpine
+  docker image inspect postgres:17-alpine >/dev/null 2>&1 || docker pull --platform=linux/amd64 postgres:17-alpine
+  # Flatten so kind's ctr import does not fail on the official multi-arch/attested image.
+  echo 'FROM postgres:17-alpine' | docker build --platform=linux/amd64 -t postgres:17-alpine -
   kind load docker-image postgres:17-alpine --name "$CLUSTER"
   host_ip=$(HOST_GW)
   log "host gateway as seen from kind: $host_ip"
