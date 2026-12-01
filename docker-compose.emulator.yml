@@ -1,0 +1,18 @@
+# Overlay for local end-to-end tests against a Floci emulator on the host
+# (scripts/e2e/oss-smoke.sh). Do not use in a real AWS deployment.
+#   docker compose -f docker-compose.yml -f docker-compose.emulator.yml up -d --build
+services:
+  sightline:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SIGHTLINE_AWS_ENDPOINT: ${SIGHTLINE_AWS_ENDPOINT:-http://host.docker.internal:4566}
+      SIGHTLINE_AWS_ENDPOINT_ALLOW_PROD: "1"
+      SIGHTLINE_AWS_ENDPOINT_ALLOW_HOSTS: host.docker.internal
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: /dev/null
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null

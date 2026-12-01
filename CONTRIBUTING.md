@@ -54,7 +54,9 @@ Generated files have a generator and a `--check` mode in CI: `npm run openapi` (
 
 Documentation site: `pip install zensical && npm run docs:site && (cd .docs-site && zensical serve)`. Pages and navigation come from `src/lib/docs/catalog.ts`; add new guides there.
 
-Container: `docker build -t sightline .` or `./scripts/quickstart.sh` for the Compose stack.
+Container: `docker build -t sightline .` or `./scripts/quickstart.sh` for the Compose stack. Kubernetes: `helm lint charts/sightline -f charts/sightline/ci/quickstart-values.yaml` and [Deploy on Kubernetes](docs/deploy-kubernetes.md).
+
+End-to-end against a local Floci emulator (Docker, Compose, kind): `./scripts/e2e/oss-smoke.sh` (needs Docker, Floci, and for the k8s path kind, kubectl and helm). Never points at a real AWS account.
 
 `npm run dev` starts the app on http://localhost:3000 with sample data. Tests and local runs never need a real AWS account: use the fixtures, or the [Floci AWS emulator suite](docs/testing/floci.md) (`npm run test:floci`) for end-to-end checks. Never commit credentials, account IDs or customer data; tests use placeholder IDs such as `123456789012`.
 

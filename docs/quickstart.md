@@ -41,6 +41,8 @@ npm run dev
 
 Data goes to `.data/` (file storage) unless `DATABASE_URL` points at Postgres.
 
+Step-by-step (including `docker run` and Compose options): [Deploy with Docker](deploy-docker.md). To run in a cluster: [Deploy on Kubernetes](deploy-kubernetes.md) (Helm chart or `kubectl apply -k deploy/k8s`).
+
 ## 2. Connect a real AWS account (read-only)
 
 Sightline only reads. Every check uses `Describe*`, `List*`, `Get*` or Cost Explorer read calls; there is no write permission in any role template.

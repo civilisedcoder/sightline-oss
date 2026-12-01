@@ -1,0 +1,22 @@
+apiVersion: v2
+name: sightline
+description: Sightline Community — read-only AWS FinOps (savings scans, cost explorer, budgets, anomalies and security posture).
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/civilisedcoder/sightline-oss
+sources:
+  - https://github.com/civilisedcoder/sightline-oss
+icon: https://raw.githubusercontent.com/civilisedcoder/sightline-oss/main/src/app/icon.svg
+keywords:
+  - finops
+  - aws
+  - cost
+  - savings
+annotations:
+  artifacthub.io/license: AGPL-3.0-only
+  artifacthub.io/prerelease: "true"
+maintainers:
+  - name: civilisedcoder
+    url: https://github.com/civilisedcoder

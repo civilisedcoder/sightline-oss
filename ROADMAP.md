@@ -6,13 +6,12 @@ Two rules shape everything here: scans stay **read-only and least privilege**, a
 
 ## Now
 
-- First tagged release with published multi-arch container images.
+- First tagged release with published multi-arch container images and the Helm chart (OCI on GHCR).
 - Public documentation site and API explorer.
 - More good-first-issue work items for new contributors.
 
 ## Next
 
-- **Helm chart** for running Sightline on Kubernetes next to OpenCost.
 - **Headless scan CLI**: run a read-only scan from a terminal or CI job and get a ranked savings table or JSON, without the web app.
 - **More savings checks**, each with a cited price source: for example gp2 → gp3 volumes, previous-generation instance families, idle RDS instances and S3 incomplete multipart uploads.
 - **Terraform Registry** listing for the provider.

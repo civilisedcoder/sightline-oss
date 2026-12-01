@@ -6,6 +6,12 @@ All notable changes to Sightline Community are recorded here. The format follows
 
 ### Added
 
+- Helm chart (`charts/sightline`) and plain Kubernetes manifests (`deploy/k8s`) for a non-root install with optional bundled Postgres, `/api/health` probes, IRSA annotations and an `existingSecret`. The chart is linted in CI and published to `oci://ghcr.io/civilisedcoder/charts/sightline` on each tagged release.
+- Deploy guides: [Deploy with Docker](docs/deploy-docker.md) and [Deploy on Kubernetes](docs/deploy-kubernetes.md).
+- `scripts/e2e/oss-smoke.sh`: end-to-end smoke of the Community image (Docker, Compose, and Helm on kind) against a local Floci AWS emulator — sign-in, connect a read-only role, scan, API and MCP. Never uses a real AWS account.
+- `SIGHTLINE_AWS_ENDPOINT_ALLOW_HOSTS` so a container or cluster can reach a loopback emulator on the host (Compose / kind) without opening the override to the public internet.
+
+
 - Container image (non-root, healthcheck), Docker Compose stack with Postgres and `scripts/quickstart.sh` for a one-command local start.
 - `GET /api/health` liveness probe.
 - Typed OpenAPI 3.1 contract for the public API (`docs/openapi.json`), checked against the real handlers by a contract test, and an interactive Swagger UI explorer at `/docs/api/explorer`.

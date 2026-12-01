@@ -1,6 +1,8 @@
 /** Explicit publication allowlist. Never resolve a request path on disk. */
 export const DOCS = [
   { slug: "quickstart", title: "Quickstart", file: "docs/quickstart.md", group: "Start here" },
+  { slug: "deploy-docker", title: "Deploy with Docker", file: "docs/deploy-docker.md", group: "Start here" },
+  { slug: "deploy-kubernetes", title: "Deploy on Kubernetes", file: "docs/deploy-kubernetes.md", group: "Start here" },
   { slug: "architecture", title: "Architecture", file: "docs/architecture.md", group: "Start here" },
   { slug: "faq", title: "FAQ", file: "docs/faq.md", group: "Start here" },
   { slug: "comparison", title: "How Sightline compares", file: "docs/comparison.md", group: "Start here" },

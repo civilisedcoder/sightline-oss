@@ -57,3 +57,7 @@ terraform-provider-sightline/dist/
 
 # Documentation site source and output (npm run docs:site)
 /.docs-site/
+
+# Generated kubernetes secret (use scripts/k8s/make-secret.sh)
+/deploy/k8s/secret.yaml
+.env.e2e

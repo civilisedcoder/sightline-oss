@@ -1,0 +1,16 @@
+# Values used by chart-testing and helm template in CI. These are placeholders,
+# not credentials — a real install must use existingSecret or generated values.
+existingSecret: ""
+secrets:
+  apiSecret: CI_PLACEHOLDER_API_SECRET_32CHARS_MINIMUM
+  encryptionKey: CI_PLACEHOLDER_ENCRYPTION_KEY_32BYTES==
+  postgresPassword: CI_PLACEHOLDER_POSTGRES_PASSWORD
+publicUrl: http://sightline.example.invalid
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: sightline.example.invalid
+      paths:
+        - path: /
+          pathType: Prefix

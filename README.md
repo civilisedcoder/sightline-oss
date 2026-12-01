@@ -24,7 +24,7 @@ Cloud cost tools tend to show you charts, or a list of "recommendations" with a 
 
 - **Accuracy first.** Every saving shows where its price came from (Cost Explorer, CUR 2.0, or a verified list price) and how confident it is. If a resource cannot be priced safely, Sightline says *unknown* instead of guessing.
 - **Read-only by construction.** The IAM role templates grant reads only; a test fails the build if one ever grants anything else. [See every permission](docs/permissions.md).
-- **Runs in your account.** Self-hosted, one container, file storage or Postgres. No telemetry, no data leaves your environment unless you add an integration.
+- **Runs in your account.** Self-hosted: one container, Docker Compose, or a Helm chart. File storage or Postgres. No telemetry, no data leaves your environment unless you add an integration.
 - **AI explains, code calculates.** Bring your own model (Bedrock, OpenAI-compatible, OpenRouter) to explain results in plain English. It never touches a figure.
 - **Built for automation.** A scoped REST API with an OpenAPI 3.1 contract, an MCP server for AI assistants, a Terraform provider and a PR cost GitHub Action.
 
@@ -37,7 +37,7 @@ git clone https://github.com/civilisedcoder/sightline-oss.git sightline && cd si
 ./scripts/quickstart.sh
 ```
 
-Open **http://localhost:3000/demo** (no sign-in, no AWS calls). When you are ready, sign in at `/login` with the generated admin secret and connect an account with the [read-only role](deploy/customer-role/sightline-read-only-role.yaml). Full walkthrough: [docs/quickstart.md](docs/quickstart.md).
+Open **http://localhost:3000/demo** (no sign-in, no AWS calls). When you are ready, sign in at `/login` with the generated admin secret and connect an account with the [read-only role](deploy/customer-role/sightline-read-only-role.yaml). Full walkthrough: [docs/quickstart.md](docs/quickstart.md). [Docker](docs/deploy-docker.md) · [Kubernetes (Helm)](docs/deploy-kubernetes.md).
 
 <details>
 <summary>Single container, or no Docker</summary>
@@ -49,6 +49,15 @@ docker run --rm -p 3000:3000 -e SIGHTLINE_API_SECRET="$(openssl rand -hex 32)" s
 
 ```sh
 npm ci && SIGHTLINE_API_SECRET="$(openssl rand -hex 32)" npm run dev
+```
+
+Kubernetes (Helm, or plain manifests):
+
+```sh
+kubectl create namespace sightline
+./scripts/k8s/make-secret.sh | kubectl apply -f -
+helm upgrade --install sightline charts/sightline -n sightline --set existingSecret=sightline
+kubectl -n sightline port-forward svc/sightline 3000:3000
 ```
 
 </details>

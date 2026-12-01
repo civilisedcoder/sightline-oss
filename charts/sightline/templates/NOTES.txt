@@ -1,0 +1,28 @@
+Sightline Community {{ .Chart.AppVersion }} is installed as "{{ .Release.Name }}" in {{ .Release.Namespace }}.
+
+1. Wait until the app is ready:
+
+   kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "sightline.fullname" . }}
+
+2. Open it:
+
+{{- if .Values.ingress.enabled }}
+{{- range .Values.ingress.hosts }}
+   http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}
+{{- end }}
+{{- else if contains "NodePort" .Values.service.type }}
+   export NODE_PORT=$(kubectl -n {{ .Release.Namespace }} get svc {{ include "sightline.fullname" . }} -o jsonpath='{.spec.ports[0].nodePort}')
+   export NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[0].address}')
+   echo http://$NODE_IP:$NODE_PORT
+{{- else if contains "LoadBalancer" .Values.service.type }}
+   kubectl -n {{ .Release.Namespace }} get svc {{ include "sightline.fullname" . }} -w
+{{- else }}
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "sightline.fullname" . }} 3000:{{ .Values.service.port }}
+   Then open http://127.0.0.1:3000
+{{- end }}
+
+3. Sign in at /login with SIGHTLINE_API_SECRET (the api-secret key on Secret "{{ include "sightline.secretName" . }}"), try /demo (sample data, no AWS), or the API explorer at /docs/api/explorer.
+
+4. Connect a read-only AWS role: see docs/deploy-kubernetes.md and deploy/customer-role/. For EKS, set serviceAccount.annotations."eks.amazonaws.com/role-arn".
+
+The chart does not call AWS. Scans stay read-only. Cost Explorer API requests cost $0.01 each once you point Sightline at a real account.

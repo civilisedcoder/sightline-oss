@@ -87,3 +87,19 @@ When it is set, S3 clients use path-style addressing.
 - **Bedrock model catalog and inference profiles:** not emulated by Floci 2.4.0.
 - **Network flow cost on real data:** real flow-log volumes and data-transfer bill lines, Logs Insights `parse`/`stats` and Athena flow tables.
 - **Real IAM edge cases:** SCPs, permission boundaries, and cross-account Organizations member-role chaining.
+
+## Full Community image smoke (Docker, Compose, Kubernetes)
+
+`scripts/e2e/oss-smoke.sh` builds the container image, starts Floci if needed, seeds the same idle/waste resources, and walks a real operator journey against **the packaged app** (not the unit-test process):
+
+1. Sign in with the bootstrap secret, create a named admin, create a scoped API key.
+2. Add the seeded read-only role (`sts:AssumeRole` + External ID) through `POST /api/connect`.
+3. Run a scan, list opportunities, create a saved report, call `/api/v1/*` and the MCP server.
+
+```sh
+./scripts/e2e/oss-smoke.sh                  # docker, compose and kind
+./scripts/e2e/oss-smoke.sh --mode compose   # one path only
+```
+
+The script never uses real AWS credentials. The Sightline container reaches Floci at `http://host.docker.internal:4566` (`SIGHTLINE_AWS_ENDPOINT` plus an explicit host allow-list). See [Deploy with Docker](../deploy-docker.md) and [Deploy on Kubernetes](../deploy-kubernetes.md).
+

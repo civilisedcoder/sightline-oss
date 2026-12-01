@@ -20,6 +20,8 @@
     "openapi": "tsx scripts/generate-openapi.ts",
     "permissions-doc": "tsx scripts/generate-permissions-doc.ts",
     "docs:site": "tsx scripts/docs-site/prepare.ts",
+    "e2e:oss": "bash scripts/e2e/oss-smoke.sh",
+    "chart:lint": "helm lint charts/sightline --strict -f charts/sightline/ci/quickstart-values.yaml",
     "check:boundary": "tsx scripts/check-ee-boundary.ts",
     "test:aws-emulator": "node scripts/aws-emulator/run.mjs",
     "test:terraform-provider": "cd terraform-provider-sightline && go test ./..."

@@ -1,0 +1,142 @@
+# Default values for Sightline Community.
+# See docs/deploy-kubernetes.md.
+
+image:
+  repository: ghcr.io/civilisedcoder/sightline
+  # Defaults to Chart.appVersion when empty.
+  tag: ""
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+# Keep at 1: the app holds in-process scan locks and a writable /app/.data volume.
+replicaCount: 1
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  # For EKS IRSA (in-account scans), set:
+  #   annotations:
+  #     eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT:role/SightlineTask
+  annotations: {}
+  automount: true
+
+# Name of an existing Secret in this namespace. Expected keys:
+#   api-secret            SIGHTLINE_API_SECRET (required, ≥ 32 characters)
+#   encryption-key        SIGHTLINE_ENCRYPTION_KEY (required, openssl rand -base64 32)
+#   session-secret        SIGHTLINE_SESSION_SECRET (optional)
+#   postgres-password     used when postgresql.enabled (required then)
+#   database-url          used instead of the bundled Postgres (optional)
+# Prefer this in any real deployment so keys survive helm upgrades.
+existingSecret: ""
+
+# Used only when existingSecret is empty (local quickstart). helm install will
+# refuse to run if the required values are missing. Do not put real secrets in
+# a committed values file.
+secrets:
+  apiSecret: ""
+  encryptionKey: ""
+  sessionSecret: ""
+  postgresPassword: ""
+
+# Bundled Postgres for a quick start. Set enabled=false and externalDatabase.url
+# (or a database-url key on the secret) to use a database you already run.
+# If both are unset, Sightline uses file storage at /app/.data (fine for a trial).
+postgresql:
+  enabled: true
+  image: postgres:17-alpine
+  auth:
+    username: sightline
+    database: sightline
+  persistence:
+    enabled: true
+    size: 8Gi
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+externalDatabase:
+  # postgres://user:pass@host:5432/sightline
+  url: ""
+
+# Writable volume for /app/.data (setup state, encrypted connection store
+# even when Postgres holds the rest).
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+  existingClaim: ""
+
+service:
+  type: ClusterIP
+  port: 3000
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: sightline.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Public URL used in links and cookies (scheme + host, no trailing slash).
+publicUrl: ""
+currency: USD
+awsRegion: us-east-1
+
+# Local emulator testing only (Floci). Leave empty in any real AWS deployment.
+# See docs/testing/floci.md and scripts/e2e/oss-smoke.sh.
+awsEndpoint: ""
+awsEndpointAllowProd: false
+# Extra hostnames the emulator URL may use (comma-separated, or a list).
+# Permitted: a single DNS label, host.docker.internal, *.svc.cluster.local, RFC1918 IPs.
+awsEndpointAllowHosts: []
+
+# Additional host aliases (for reaching a Floci process on the kind/Docker host).
+# - ip: "10.0.0.1"
+#   hostnames: ["host.docker.internal"]
+extraHosts: []
+
+extraEnv: []
+# - name: AWS_PROFILE
+#   value: sightline-read-only
+extraEnvFrom: []
+extraVolumeMounts: []
+extraVolumes: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+podSecurityContext:
+  fsGroup: 1000
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
+podLabels: {}

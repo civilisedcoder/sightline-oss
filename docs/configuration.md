@@ -26,6 +26,10 @@ Verified against runtime source, scripts, the Terraform provider and the operato
 | `SIGHTLINE_IMAGE` | Image `docker-compose.yml` runs; default `ghcr.io/civilisedcoder/sightline:latest`. `docker compose up --build` builds it from this checkout instead. |
 | `SIGHTLINE_PORT` | Host port Compose publishes (default 3000); the container always listens on 3000. |
 | `SIGHTLINE_PULL` | `1` makes `scripts/quickstart.sh` use the published image instead of building locally. |
+| `SIGHTLINE_E2E_PORT` | Base host port for `scripts/e2e/oss-smoke.sh` (default 33000; docker/compose/kind use +1/+2/+3). |
+| `SIGHTLINE_E2E_ROLE_ARN` | Read-only role the smoke test connects (default `arn:aws:iam::000000000000:role/SightlineReadOnly` in Floci). |
+| `SIGHTLINE_E2E_EXTERNAL_ID` | External ID the smoke test uses with that role (default `floci-external-id-1234`, seeded by `scripts/floci/seed.sh`). |
+| `SIGHTLINE_E2E_POSTGRES` | `1` makes the kind path of `scripts/e2e/oss-smoke.sh` install the bundled Postgres (needs working kube-proxy ClusterIP). The default is file storage. |
 | `POSTGRES_PASSWORD` | Password of the bundled Postgres container (Compose only). `scripts/quickstart.sh` generates one into `.env`. |
 
 ## Licence (open core)
@@ -153,8 +157,9 @@ Verified against runtime source, scripts, the Terraform provider and the operato
 
 | Variable | Meaning and default |
 |---|---|
-| `SIGHTLINE_AWS_ENDPOINT` | Loopback emulator origin, off by default. Applied explicitly to AWS clients; never use for real production scans. |
-| `SIGHTLINE_AWS_ENDPOINT_ALLOW_PROD` | `1` allows the loopback emulator override in a production-build local test. Never set in a real production deployment. |
+| `SIGHTLINE_AWS_ENDPOINT` | Emulator origin, off by default. Applied explicitly to AWS clients; never use for real production scans. Loopback only, unless the host is listed in `SIGHTLINE_AWS_ENDPOINT_ALLOW_HOSTS`. |
+| `SIGHTLINE_AWS_ENDPOINT_ALLOW_PROD` | `1` allows the emulator override in a production-build local test. Never set in a real production deployment. |
+| `SIGHTLINE_AWS_ENDPOINT_ALLOW_HOSTS` | Comma-separated extra hostnames the emulator URL may use (Compose, kind). Only a single DNS label (e.g. `floci`), `host.docker.internal`, Kubernetes `*.svc.cluster.local` names, or an RFC1918 / loopback IP. Never a public domain. |
 | `SIGHTLINE_FLOCI` | `1` enables Floci test assertions. The runner sets it. |
 | `SIGHTLINE_FLOCI_SEED` | Floci test seed-output path; runner sets it. It contains fake simulator identifiers only. |
 | `SIGHTLINE_TF_MIRROR` | Floci runner AWS-provider mirror directory for offline Terraform checks. |

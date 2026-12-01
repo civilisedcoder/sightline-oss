@@ -170,4 +170,12 @@ a iam create-role --role-name SightlineBaseOnly --assume-role-policy-document fi
 a iam put-role-policy --role-name SightlineBaseOnly --policy-name sightline-read-only --policy-document "file://$(dirname "$0")/../../docs/saas-customer-permissions.json"
 printf '%s\n' "FLOW_BUCKET=$FB" "FLOW_VPC=$nv" "FLOW_NAT=$nnat" "FLOW_RT=$nrt" "FLOW_ENI_A=$ena" "FLOW_ENI_B=$enb" "FLOW_ENI_DB=$endb" "FLOW_DAY=$fday" "FLOW_POLICY=/tmp/sl-network-flow-policy.json" >> "$OUT"
 printf '%s\n' "KMS_KEY=$k" "KMS_KEY_NEXT=$k2" >> "$OUT"
+# RDS (and similar) may auto-create log groups with no retention. The logs-retention
+# check should flag only the intentional /floci/never-expire group.
+for R in us-east-1 eu-west-2; do
+  aws --endpoint-url "$EP" --output text --region "$R" logs describe-log-groups --query 'logGroups[].logGroupName'     | tr '\t' '\n' | while IFS= read -r g; do
+      [ -z "$g" ] || [ "$g" = "/floci/never-expire" ] && continue
+      a --region "$R" logs put-retention-policy --log-group-name "$g" --retention-in-days 14 >/dev/null
+    done
+done
 echo "seeded -> $OUT"
