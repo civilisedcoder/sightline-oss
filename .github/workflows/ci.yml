@@ -143,8 +143,12 @@ jobs:
       - name: Build and load image
         run: |
           docker build -t sightline:ci .
-          docker pull postgres:17-alpine
           kind load docker-image sightline:ci --name sightline-ci
+          # Official Postgres is a multi-arch index with attestations. kind's
+          # `ctr import --all-platforms` fails with "content digest ... not found"
+          # unless the image is flattened to a single platform first.
+          docker pull --platform=linux/amd64 postgres:17-alpine
+          echo 'FROM postgres:17-alpine' | docker build --platform=linux/amd64 -t postgres:17-alpine -
           kind load docker-image postgres:17-alpine --name sightline-ci
       - name: Install chart and probe /api/health
         run: |
