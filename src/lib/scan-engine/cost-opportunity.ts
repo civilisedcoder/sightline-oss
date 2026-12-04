@@ -4,6 +4,7 @@
  */
 
 import type { Evidence, FindingStatus } from "./types";
+import { isZeroSaving } from "./savings-filter";
 
 export type CostCategory =
   | "idle"
@@ -154,7 +155,8 @@ export function summariseOpportunities(
   monthlySpend?: number,
   accountsInput: SummariseAccountsInput = {}
 ): CostSummary {
-  const open = opportunities.filter((o) => o.status === "open");
+  // $0 hygiene items are left out of savings counts (see savings-filter.ts).
+  const open = opportunities.filter((o) => o.status === "open" && !isZeroSaving(o));
   const potentialMonthlySaving = round2(
     open.reduce((s, o) => s + o.economics.estimatedMonthlySaving, 0)
   );

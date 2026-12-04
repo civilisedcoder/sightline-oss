@@ -7,7 +7,7 @@
  *    optional explainer, first LLM-only scan. Never requires the AWS module.
  * AWS access is read-only (AssumeRole + List/Describe/Get probes).
  */
-import { assumeCustomerRole, getScannerPrincipalArn, saveConnection, type AssumeRoleResult } from "@/lib/connect";
+import { assumeCustomerRole, getScannerPrincipalArn, resolveScannerPrincipal, SCANNER_PRINCIPAL_PLACEHOLDER, suggestedDeploymentMode, detectEc2, appAwsRegion, saveConnection, type AssumeRoleResult } from "@/lib/connect";
 import { getPublicLlmConfig } from "@/lib/llm/config";
 import type { RunScanOptions } from "@/lib/scan-engine/runner";
 import type { ScanResult } from "@/lib/scan-engine/types";
@@ -104,9 +104,14 @@ export async function awsSetupStatus(store: ScanStore) {
   const state = await loadAwsSetup(store);
   const [enabled, hasScan] = await Promise.all([moduleEnabled(store, "aws"), hasModuleScan(store, "aws")]);
   const view = { ...state, enabled };
-  const scanner = getScannerPrincipalArn();
+  const principal = await resolveScannerPrincipal();
+  const scanner = principal.arn ?? SCANNER_PRINCIPAL_PLACEHOLDER;
+  const suggestedMode = state.mode ? null : suggestedDeploymentMode(principal, process.env, await detectEc2());
   return {
     module: "aws" as const,
+    scannerPrincipal: { source: principal.source, kind: principal.kind, configured: Boolean(principal.arn) },
+    suggestedMode,
+    appRegion: appAwsRegion(),
     state: toPublicAws(view),
     hasScan,
     checklist: awsChecklist(view, { hasScan }),
@@ -116,7 +121,7 @@ export async function awsSetupStatus(store: ScanStore) {
       templatePath: ROLE_TEMPLATE_PATH,
       templateConfigured: Boolean(process.env.SIGHTLINE_CFN_TEMPLATE_URL),
       // The quick-create link carries the ExternalId only right after generation (see POST external-id).
-      quickCreateUrl: quickCreateUrl({ mode: state.mode ?? "saas", templateUrl: process.env.SIGHTLINE_CFN_TEMPLATE_URL, region: state.regions[0] ?? "us-east-1", scannerPrincipalArn: scanner }),
+      quickCreateUrl: quickCreateUrl({ mode: state.mode ?? "saas", templateUrl: process.env.SIGHTLINE_CFN_TEMPLATE_URL, region: onboardingRegion(state.regions), scannerPrincipalArn: scanner }),
       terraform: terraformSnippet({ scannerPrincipalArn: scanner, includeBedrock: false }),
     },
   };
@@ -132,7 +137,7 @@ export async function llmSetupStatus(store: ScanStore, deps: Pick<SetupDeps, "ex
   ]);
   const awsReady = awsSetupReady(aws);
   const view = { ...state, enabled, explainerConfigured: explainer };
-  const scanner = getScannerPrincipalArn();
+  const scanner = (await resolveScannerPrincipal()).arn ?? SCANNER_PRINCIPAL_PLACEHOLDER;
   return {
     module: "llm" as const,
     state: toPublicLlm(view),
@@ -209,7 +214,7 @@ export async function issueExternalId(store: ScanStore, m: SetupModuleId): Promi
   const externalId = generateExternalId();
   const masked = maskSecret(externalId);
   const now = new Date().toISOString();
-  const scanner = getScannerPrincipalArn();
+  const scanner = (await resolveScannerPrincipal()).arn ?? SCANNER_PRINCIPAL_PLACEHOLDER;
   if (m === "aws") {
     const s = await loadAwsSetup(store);
     const next: AwsSetupState = { ...s, enabled: true, externalIdEnc: await sealSecret(externalId, EXTERNAL_ID_PURPOSE), externalIdMasked: masked, updatedAt: now };
@@ -220,7 +225,7 @@ export async function issueExternalId(store: ScanStore, m: SetupModuleId): Promi
     return {
       externalId,
       masked,
-      quickCreateUrl: quickCreateUrl({ mode: s.mode ?? "saas", templateUrl: process.env.SIGHTLINE_CFN_TEMPLATE_URL, region: s.regions[0] ?? "us-east-1", externalId, scannerPrincipalArn: scanner }),
+      quickCreateUrl: quickCreateUrl({ mode: s.mode ?? "saas", templateUrl: process.env.SIGHTLINE_CFN_TEMPLATE_URL, region: onboardingRegion(s.regions), externalId, scannerPrincipalArn: scanner }),
     };
   }
   const s = await loadLlmSetup(store);
@@ -247,19 +252,31 @@ export async function issueExternalId(store: ScanStore, m: SetupModuleId): Promi
  * region and the configured quick-create template URL, for the CloudFormation
  * and manual-console onboarding tabs. Audited as a read of the External ID.
  */
+/**
+ * Region for the onboarding CLI: the app's own AWS_REGION when the setup still
+ * has the built-in default (["us-east-1"], i.e. the admin hasn't picked regions
+ * on step 2 yet), otherwise the first selected scan region.
+ */
+export function onboardingRegion(selected: readonly string[] | undefined, env: Record<string, string | undefined> = process.env): string {
+  const app = appAwsRegion(env);
+  if (!selected || selected.length === 0) return app;
+  if (selected.length === 1 && selected[0] === "us-east-1") return app;
+  return selected[0]!;
+}
+
 export async function roleKit(store: ScanStore, m: SetupModuleId, request?: Request) {
-  const scanner = getScannerPrincipalArn();
+  const scanner = (await resolveScannerPrincipal()).arn ?? SCANNER_PRINCIPAL_PLACEHOLDER;
   let externalId: string | null = null;
   let region = "us-east-1";
   let templateUrl: string | undefined;
   if (m === "aws") {
     const s = await loadAwsSetup(store);
-    region = s.regions[0] ?? "us-east-1";
+    region = onboardingRegion(s.regions);
     templateUrl = process.env.SIGHTLINE_CFN_TEMPLATE_URL?.trim();
     if (s.externalIdEnc) externalId = (await openSecret(s.externalIdEnc, EXTERNAL_ID_PURPOSE)).value;
   } else {
     const s = await loadLlmSetup(store);
-    region = s.bedrock.region;
+    region = onboardingRegion([s.bedrock.region]);
     templateUrl = process.env.SIGHTLINE_LLM_CFN_TEMPLATE_URL?.trim();
     if (s.bedrock.externalIdEnc) externalId = (await openSecret(s.bedrock.externalIdEnc, LLM_EXTERNAL_ID_PURPOSE)).value;
   }
@@ -273,6 +290,7 @@ export async function roleKit(store: ScanStore, m: SetupModuleId, request?: Requ
     externalId,
     scannerPrincipalArn: scanner,
     scannerPrincipalConfigured: !scanner.includes("YOUR_"),
+    appRegion: appAwsRegion(),
     region,
     templateUrl: isValidTemplateUrl(templateUrl) ? templateUrl : null,
   };
@@ -285,7 +303,7 @@ export async function prefilledRoleTemplate(store: ScanStore, opts: { enableBedr
   if (opts.bedrockInvocationLogBucket && !isValidLogBucket(opts.bedrockInvocationLogBucket)) throw new SetupError("Invalid bucket name.");
   return prefilledTemplate({
     externalId,
-    scannerPrincipalArn: getScannerPrincipalArn(),
+    scannerPrincipalArn: (await resolveScannerPrincipal()).arn ?? SCANNER_PRINCIPAL_PLACEHOLDER,
     enableBedrock: opts.enableBedrock,
     bedrockInvocationLogBucket: opts.bedrockInvocationLogBucket,
   });

@@ -10,6 +10,8 @@ import {
   moduleForPath,
   opportunitiesForModule,
   summarisePlatform,
+  PLATFORM_NAV,
+  PLATFORM_SIDEBAR_NAV,
 } from "@/lib/modules/registry";
 import { LEGACY_ROUTE_MAP, legacyRedirects, resolveLegacyPath } from "@/lib/modules/redirects";
 import { scopeResultToModule } from "@/lib/modules/scope";
@@ -17,6 +19,7 @@ import { classifyPath } from "@/lib/auth/route-access";
 import { PAGE_TITLES } from "@/lib/page-titles";
 import type { CostOpportunity } from "@/lib/scan-engine/cost-opportunity";
 import type { ScanResult } from "@/lib/scan-engine/types";
+import { hygieneOpportunities, isZeroSaving } from "@/lib/scan-engine/savings-filter";
 
 const APP_DIR = path.join(process.cwd(), "src", "app", "(app)");
 
@@ -124,5 +127,44 @@ describe("legacy route redirects", () => {
     assert.ok(rules.some((r) => r.source === "/ai-spend/:path*" && r.destination === "/llm/:path*"));
     assert.ok(rules.every((r) => r.permanent && r.destination.startsWith("/") && !r.destination.startsWith("//")));
     assert.match(readFileSync(path.join(process.cwd(), "next.config.ts"), "utf8"), /legacyRedirects\(\)/);
+  });
+});
+
+describe("$0 hygiene opportunities", () => {
+  const logGroup = opp("log-group", "idle", 0);
+  const tiny = opp("tiny", "idle", 0.004);
+  const real = opp("real", "idle", 12.5);
+
+  it("rounds to cents: 0 and 0.004 are $0.00, 0.005 rounds to $0.01", () => {
+    assert.equal(isZeroSaving(logGroup), true);
+    assert.equal(isZeroSaving(tiny), true);
+    assert.equal(isZeroSaving(opp("half-cent", "idle", 0.005)), false);
+    assert.equal(isZeroSaving(real), false);
+  });
+
+  it("unknown savings are not treated as $0", () => {
+    const u = { ...logGroup, economics: { ...logGroup.economics, savingUnknown: true } };
+    assert.equal(isZeroSaving(u), false);
+  });
+
+  it("are left out of platform savings rankings, totals and open counts", () => {
+    const s = summarisePlatform([logGroup, tiny, real, opp("dismissed", "idle", 50, "dismissed")]);
+    assert.deepEqual(s.ranked.map((r) => r.opportunity.id), ["real"]);
+    assert.equal(s.potentialMonthlySaving, 12.5);
+    const aws = s.modules.find((m) => m.id === "aws")!;
+    assert.equal(aws.openCount, 1);
+  });
+
+  it("stay reachable as hygiene", () => {
+    assert.deepEqual(hygieneOpportunities([logGroup, tiny, real]).map((o) => o.id), ["log-group", "tiny"]);
+  });
+});
+
+describe("platform (Home) sidebar nav", () => {
+  it("gives platform pages a Home nav", () => {
+    assert.equal(moduleForPath("/app"), null);
+    assert.deepEqual(PLATFORM_NAV.map((n) => n.href), ["/app", "/ask", "/setup", "/admin", "/account"]);
+    assert.equal(activeNavHref(PLATFORM_SIDEBAR_NAV, "/app"), "/app");
+    assert.equal(activeNavHref(PLATFORM_SIDEBAR_NAV, "/admin/users"), "/admin");
   });
 });

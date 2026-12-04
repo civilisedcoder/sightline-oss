@@ -23,6 +23,10 @@ import {
 import { ExplainButton } from "@/app/_components/explain-panel";
 import { OpportunityDrawer } from "@/app/_components/product/OpportunityDrawer";
 import { confidenceBand } from "@/app/_components/product/format";
+import { hygieneOpportunities, isZeroSaving } from "@/lib/scan-engine/savings-filter";
+import { summariseByAccount, summariseByRegion } from "@/lib/scan-engine/cost-opportunity";
+
+type SavingsFilter = "savings" | "hygiene" | "all";
 
 function evidenceText(evidence: CostOpportunity["evidence"][number]): string {
   if (typeof evidence === "string") return evidence;
@@ -42,6 +46,7 @@ export default function OpportunitiesPage() {
   const [scope, setScope] = useState<ScopeChoice>("");
   const [aiEnabled, setAiEnabled] = useState(false);
   const [selected, setSelected] = useState<CostOpportunity | null>(null);
+  const [show, setShow] = useState<SavingsFilter>("savings");
 
   const runScan = useCallback(async (regionsValue: string = "", scopeValue: ScopeChoice = "") => {
     setLoading(true);
@@ -60,6 +65,13 @@ export default function OpportunitiesPage() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  // ?show=hygiene | all | savings (links from the overview empty state).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("show");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the URL once on mount (client only)
+    if (q === "hygiene" || q === "all" || q === "savings") setShow(q);
   }, []);
 
   // Load the latest stored scan; AWS is only called when "Run scan" is clicked.
@@ -117,9 +129,10 @@ export default function OpportunitiesPage() {
       allOpportunities.filter(
         (o) =>
           (regionFilter === ALL_REGIONS || o.resource.region === regionFilter) &&
-          (accountFilter === ALL_ACCOUNTS || o.resource.accountId === accountFilter)
+          (accountFilter === ALL_ACCOUNTS || o.resource.accountId === accountFilter) &&
+          (show === "all" || (show === "hygiene" ? o.status === "open" && isZeroSaving(o) : !isZeroSaving(o)))
       ),
-    [allOpportunities, regionFilter, accountFilter]
+    [allOpportunities, regionFilter, accountFilter, show]
   );
   const filterLabel = [
     regionFilter !== ALL_REGIONS ? regionFilter : "",
@@ -148,6 +161,9 @@ export default function OpportunitiesPage() {
     [opportunities]
   );
   const summary = result?.costSummary;
+  // Breakdowns follow the Show filter (savings / hygiene / all), recomputed from the listed opportunities.
+  const byAccount = summariseByAccount(opportunities);
+  const byRegion = summariseByRegion(opportunities);
   const currency = summary?.currency ?? "USD";
   const sym = currencySymbol(currency);
 
@@ -194,6 +210,16 @@ export default function OpportunitiesPage() {
             counts={accountCounts}
             onChange={setAccountFilter}
           />
+        )}
+        {result && (
+          <label className="inline-field">
+            <span>Show</span>
+            <select value={show} onChange={(e) => setShow(e.target.value as SavingsFilter)} data-testid="savings-filter">
+              <option value="savings">Savings (hide $0)</option>
+              <option value="hygiene">Hygiene ($0) ({hygieneOpportunities(allOpportunities).length})</option>
+              <option value="all">All</option>
+            </select>
+          </label>
         )}
         <button type="button" disabled={!result || loading} onClick={downloadCsv}>
           Download CSV
@@ -264,7 +290,7 @@ export default function OpportunitiesPage() {
         </div>
       )}
 
-      {summary && showAccounts && summary.byAccount.length > 0 && (
+      {summary && showAccounts && byAccount.length > 0 && (
         <div className="card table-wrap" aria-label="Savings by account">
           <table className="opp-table">
             <thead>
@@ -277,7 +303,7 @@ export default function OpportunitiesPage() {
               </tr>
             </thead>
             <tbody>
-              {summary.byAccount.map((a) => (
+              {byAccount.map((a) => (
                 <tr
                   key={a.accountId}
                   className={accountFilter === a.accountId ? "selected-row" : undefined}
@@ -314,7 +340,7 @@ export default function OpportunitiesPage() {
         </div>
       )}
 
-      {summary && summary.byRegion.length > 0 && (
+      {summary && byRegion.length > 0 && (
         <div className="card table-wrap" aria-label="Savings by region">
           <table className="opp-table">
             <thead>
@@ -326,7 +352,7 @@ export default function OpportunitiesPage() {
               </tr>
             </thead>
             <tbody>
-              {summary.byRegion.map((r) => (
+              {byRegion.map((r) => (
                 <tr
                   key={r.region}
                   className={regionFilter === r.region ? "selected-row" : undefined}
@@ -378,8 +404,20 @@ export default function OpportunitiesPage() {
 
       {result && !loading && opportunities.length === 0 && !error && (
         <div className="empty">
-          No cost opportunities
-          {filterLabel ? ` in ${filterLabel}` : ""} from this scan.
+          {show === "savings" && hygieneOpportunities(allOpportunities).length > 0 && !filterLabel ? (
+            <>
+              No savings opportunities in this scan.{" "}
+              <button type="button" className="link-button" onClick={() => setShow("hygiene")}>
+                Show {hygieneOpportunities(allOpportunities).length} hygiene ($0) item{hygieneOpportunities(allOpportunities).length === 1 ? "" : "s"}
+              </button>
+            </>
+          ) : (
+            <>
+              No cost opportunities
+              {filterLabel ? ` in ${filterLabel}` : ""}
+              {show === "hygiene" ? " with a $0.00 estimated saving" : ""} from this scan.
+            </>
+          )}
         </div>
       )}
 

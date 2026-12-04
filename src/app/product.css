@@ -552,3 +552,23 @@ body:has(.demo-embed) .site-footer { display: none; }
 .copy-block-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .copy-value { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
 .role-options { margin-top: 0.8rem; }
+
+/* Home and module sidebars share one nav; fieldsets must be allowed to shrink
+   below their content's min-content width (browsers default fieldsets to
+   min-inline-size: min-content, which pushed choice cards out of the panel). */
+.wizard fieldset { min-inline-size: 0; min-width: 0; max-width: 100%; }
+.wizard-stack, .wizard-stack > * { min-width: 0; max-width: 100%; }
+.choice-row, .choice-card, .choice-card > span { min-width: 0; }
+.choice-card strong, .choice-card .block { overflow-wrap: anywhere; }
+@media (max-width: 1180px) {
+  .choice-row { grid-template-columns: minmax(0, 1fr); }
+}
+.app-main .page { width: 100%; }
+/* Grid/list children default to min-width:auto, so a long unbreakable code line
+   (CLI command, principal ARN) widened the onboarding list past the panel. */
+.onboarding-list, .onboarding-steps { min-width: 0; }
+.onboarding-list > li, .onboarding-steps > li, .onboarding-choices > * { min-width: 0; max-width: 100%; }
+.role-onboarding, .tab-panel, .copy-block { min-width: 0; max-width: 100%; }
+.copy-block .code-block, .copy-block pre { max-width: 100%; overflow-x: auto; }
+.stats > .stat { min-width: 0; }
+.stat .muted, .stat .stat-value { overflow-wrap: anywhere; }

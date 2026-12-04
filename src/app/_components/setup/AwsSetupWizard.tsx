@@ -38,9 +38,11 @@ export function AwsSetupWizard({ api, onFinished, onExit, demo = false }: { api:
 
   if (!status) return w.error ? <div className="notice error" role="alert">{w.error}</div> : <div className="empty-state">Loading AWS setup…</div>;
   const s = status.state;
+  // Pre-select a sensible default until the admin chooses (not saved until Continue).
+  const shownMode = s.mode ?? status.suggestedMode ?? undefined;
   const step = s.step;
   const idx = AWS_SETUP_STEPS.indexOf(step);
-  const v = validateAwsStep(step, s);
+  const v = validateAwsStep(step, { ...s, mode: shownMode });
   const patch = (p: AwsSetupPatch) => w.act("save", async () => setStatus(await api.patch(p)));
   const refresh = async () => setStatus(await api.status());
   const busy = w.busy !== null;
@@ -88,8 +90,8 @@ export function AwsSetupWizard({ api, onFinished, onExit, demo = false }: { api:
                     ["saas", "SaaS (cross-account role)", "Sightline's scanner assumes a read-only role in your account with an External ID."],
                   ] as const
                 ).map(([value, label, help]) => (
-                  <label key={value} className={`choice-card${s.mode === value ? " selected" : ""}`}>
-                    <input type="radio" name="aws-mode" value={value} checked={s.mode === value} onChange={() => void patch({ mode: value, enabled: true })} />
+                  <label key={value} className={`choice-card${shownMode === value ? " selected" : ""}`}>
+                    <input type="radio" name="aws-mode" value={value} checked={shownMode === value} onChange={() => void patch({ mode: value, enabled: true })} />
                     <span>
                       <strong>{label}</strong>
                       <span className="muted small block">{help}</span>
@@ -97,6 +99,11 @@ export function AwsSetupWizard({ api, onFinished, onExit, demo = false }: { api:
                   </label>
                 ))}
               </div>
+              {!s.mode && status.suggestedMode === "saas" && (
+                <p className="small muted" data-testid="suggested-mode">
+                  Suggested: SaaS (cross-account role), because Sightline&apos;s own AWS identity is an IAM user or it isn&apos;t running on ECS/EC2. Saved when you continue.
+                </p>
+              )}
             </fieldset>
             <div>
               <h3 className="wizard-sub">2. External ID and read-only role</h3>
@@ -291,7 +298,7 @@ export function AwsSetupWizard({ api, onFinished, onExit, demo = false }: { api:
             {demo ? "Exit walkthrough" : "Finish later"}
           </button>
           {step !== "scan" ? (
-            <button type="button" className="button primary" disabled={busy || !v.ok} aria-disabled={!v.ok} onClick={() => void patch({ step: AWS_SETUP_STEPS[idx + 1], enabled: true })}>
+            <button type="button" className="button primary" disabled={busy || !v.ok} aria-disabled={!v.ok} onClick={() => void patch({ step: AWS_SETUP_STEPS[idx + 1], enabled: true, ...(!s.mode && shownMode ? { mode: shownMode } : {}) })}>
               Continue
             </button>
           ) : (

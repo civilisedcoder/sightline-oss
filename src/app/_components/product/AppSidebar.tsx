@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { activeNavHref, moduleForPath } from "@/lib/modules/registry";
+import { PLATFORM_SIDEBAR_NAV, activeNavHref, moduleForPath } from "@/lib/modules/registry";
 import { eeFeatureForPath } from "@/lib/licensing/features";
 import { IS_ENTERPRISE_BUILD } from "@/app/_components/plugins/EeSlot";
 import { Logo } from "./Logo";
@@ -18,7 +18,10 @@ export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const mod = moduleForPath(pathname);
-  const activeHref = mod ? activeNavHref(mod, pathname) : null;
+  // Platform pages (/app, /setup, /ask, /account, /admin) belong to no module:
+  // show the Home nav there so the sidebar is never empty below the switcher.
+  const section = mod ?? PLATFORM_SIDEBAR_NAV;
+  const activeHref = activeNavHref(section, pathname);
   const [me, setMe] = useState<{ role: string; email?: string; via?: string } | null>(null);
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -32,11 +35,14 @@ export function AppSidebar() {
         <Logo />
       </Link>
       <ModuleSwitcher current={mod?.id ?? "home"} />
-      {mod && (
-        <nav aria-label={`${mod.name} navigation`}>
-          <p className="side-heading">{mod.name}</p>
-          <ul>
-            {mod.nav.filter((item) => inThisBuild(item.href)).map((item) => {
+      <nav aria-label={`${section.name} navigation`}>
+        <p className="side-heading">{section.name}</p>
+        <ul>
+          {section.nav
+              .filter((item) => inThisBuild(item.href))
+              .filter((item) => item.href !== "/admin" || me?.role === "admin")
+              .filter((item) => item.href !== "/account" || me?.via === "password")
+              .map((item) => {
               const active = item.href === activeHref;
               return (
                 <li key={item.href}>
@@ -51,23 +57,24 @@ export function AppSidebar() {
             })}
           </ul>
         </nav>
-      )}
       <div className="sidebar-foot">
-        {inThisBuild("/ask") && (
+        {mod && inThisBuild("/ask") && (
           <Link href="/ask" className={pathname === "/ask" ? "side-link active" : "side-link"} aria-current={pathname === "/ask" ? "page" : undefined}>
             <span className="side-icon" aria-hidden="true">?</span>Ask Sightline
           </Link>
         )}
         <Link href="/docs" className="side-link">Documentation</Link>
+        {mod && (
         <Link href="/setup?pick=1" className={pathname === "/setup" ? "side-link active" : "side-link"} aria-current={pathname === "/setup" ? "page" : undefined}>
           <span className="side-icon" aria-hidden="true">✚</span>Set up a module
         </Link>
-        {me?.role === "admin" && (
+        )}
+        {mod && me?.role === "admin" && (
           <Link href="/admin" className={pathname.startsWith("/admin") ? "side-link active" : "side-link"} aria-current={pathname.startsWith("/admin") ? "page" : undefined}>
             <span className="side-icon" aria-hidden="true">⚙</span>Admin
           </Link>
         )}
-        {me?.via === "password" && (
+        {mod && me?.via === "password" && (
           <Link href="/account" className={pathname === "/account" ? "side-link active" : "side-link"} aria-current={pathname === "/account" ? "page" : undefined}>
             <span className="side-icon" aria-hidden="true">☺</span>Your account
           </Link>

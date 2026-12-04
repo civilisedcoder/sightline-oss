@@ -72,7 +72,7 @@ Verified against runtime source, scripts, the Terraform provider and the operato
 | `AWS_SESSION_TOKEN` | Standard SDK temporary-session credential input; secret. |
 | `AWS_PROFILE` | Standard SDK shared-profile selection for developer environments. Do not load a real profile during fixture/emulator tests. |
 | `AWS_EC2_METADATA_DISABLED` | Standard SDK flag: `true` prevents metadata credential discovery in local tests. |
-| `SIGHTLINE_SCANNER_PRINCIPAL_ARN` | Trusted scanner principal shown in connection/setup templates. Does not itself attach or assume runtime credentials. |
+| `SIGHTLINE_SCANNER_PRINCIPAL_ARN` | Optional. Trusted scanner principal shown in connection/setup templates and the role onboarding kit. When unset, Sightline calls `sts:GetCallerIdentity` with its own credentials and uses that identity (an assumed-role session is mapped to its IAM role; an IAM user is used as is), cached for 10 minutes. Does not itself attach or assume runtime credentials. |
 | `SIGHTLINE_SCANNER_ROLE_ARN` | Legacy fallback for displayed scanner principal when SCANNER_PRINCIPAL_ARN is absent. Not a local-mode auto-assume setting. |
 | `SIGHTLINE_MEMBER_ROLE_NAME` | Default organization member role; `SightlineReadOnly` when not supplied by request/connection. |
 | `SIGHTLINE_REGIONS` | Comma-separated regions or `all`; explicit request takes precedence, otherwise enabled-region discovery/home fallback. |

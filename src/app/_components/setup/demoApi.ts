@@ -39,6 +39,9 @@ export function createDemoAwsSetupApi(): AwsSetupApi {
   let scanned = false;
   const status = (): AwsSetupStatus => ({
     module: "aws",
+    scannerPrincipal: { source: "env", kind: "role", configured: true },
+    suggestedMode: null,
+    appRegion: "us-east-1",
     state: toPublicAws(state),
     hasScan: scanned,
     checklist: awsChecklist(state, { hasScan: scanned }),

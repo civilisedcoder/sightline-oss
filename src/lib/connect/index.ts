@@ -14,6 +14,16 @@ export {
   type AssumeRoleResult,
 } from "./assume-role";
 export {
+  resolveScannerPrincipal,
+  normalizeCallerArn,
+  suggestedDeploymentMode,
+  appAwsRegion,
+  detectEc2,
+  SCANNER_PRINCIPAL_PLACEHOLDER,
+  clearScannerPrincipalCache,
+  type ScannerPrincipal,
+} from "./scanner-principal";
+export {
   saveConnection,
   getConnection,
   getActiveConnection,

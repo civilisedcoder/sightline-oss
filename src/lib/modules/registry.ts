@@ -6,6 +6,7 @@
  * Pure (no React/Next) so it is unit-tested and shared by app, demo and tests.
  */
 import type { CostOpportunity } from "@/lib/scan-engine/cost-opportunity";
+import { isSavingsOpportunity } from "@/lib/scan-engine/savings-filter";
 
 export type ModuleId = "aws" | "llm" | "kubernetes" | "custom" | "data-warehouse" | "observability";
 export type ModuleStatus = "active" | "coming-soon";
@@ -215,13 +216,34 @@ export function getModule(id: string): SightlineModule | undefined {
   return MODULES.find((m) => m.id === id);
 }
 
+/**
+ * Home (platform) navigation, shown in the sidebar on platform pages (/app,
+ * /setup, /ask, /account, /admin) so the Home module has a proper nav like
+ * every module. Admin and account links are filtered by the sidebar.
+ */
+export const PLATFORM_NAV: readonly ModuleNavItem[] = [
+  { href: "/app", label: "Overview", icon: "▦" },
+  { href: "/ask", label: "Ask Sightline", icon: "?" },
+  { href: "/setup", label: "Set up a module", icon: "✚" },
+  { href: "/admin", label: "Admin", icon: "⚙" },
+  { href: "/account", label: "Your account", icon: "☺" },
+];
+
+export interface SidebarNav {
+  /** Heading above the nav (module name, or "Home"). */
+  name: string;
+  nav: readonly ModuleNavItem[];
+}
+
+export const PLATFORM_SIDEBAR_NAV: SidebarNav = { name: "Home", nav: PLATFORM_NAV };
+
 /** Active module whose route space contains `pathname` (null on platform pages). */
 export function moduleForPath(pathname: string): SightlineModule | null {
   return ACTIVE_MODULES.find((m) => pathname === m.basePath || pathname.startsWith(`${m.basePath}/`)) ?? null;
 }
 
 /** Most specific nav item for a path (so /aws doesn't light up on /aws/findings). */
-export function activeNavHref(mod: SightlineModule, pathname: string): string | null {
+export function activeNavHref(mod: { nav: readonly ModuleNavItem[] }, pathname: string): string | null {
   const hits = mod.nav.filter((n) => pathname === n.href || pathname.startsWith(`${n.href}/`));
   return hits.sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
 }
@@ -258,7 +280,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /** Cross-module totals; deterministic (saving desc, then id). */
 export function summarisePlatform(opportunities: CostOpportunity[], currency = "USD"): PlatformSummary {
   const ranked = opportunities
-    .filter((o) => o.status === "open")
+    .filter(isSavingsOpportunity)
     .flatMap((o) => {
       const m = moduleForOpportunity(o);
       return m ? [{ moduleId: m.id, opportunity: o }] : [];

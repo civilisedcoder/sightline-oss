@@ -9,6 +9,8 @@ import { OpportunityDrawer } from "./OpportunityDrawer";
 import { OpportunityList } from "./OpportunityList";
 import { categoryLabel, money, sumBy } from "./format";
 import { realisedTotals } from "@/lib/scan-engine/realised-core";
+import { summariseByAccount, summariseByRegion } from "@/lib/scan-engine/cost-opportunity";
+import { hygieneOpportunities, savingsOpportunities } from "@/lib/scan-engine/savings-filter";
 
 type Tab = "cost" | "security" | "reliability";
 
@@ -33,11 +35,15 @@ export function DashboardView({
   const [open, setOpen] = useState<CostOpportunity | null>(null);
   const summary = result.costSummary;
   const currency = summary?.currency ?? result.opportunities[0]?.economics.currency ?? "USD";
-  const openOpps = result.opportunities.filter((o) => o.status === "open");
+  const openOpps = savingsOpportunities(result.opportunities);
+  const hygieneCount = hygieneOpportunities(result.opportunities).length;
   const monthly = summary?.potentialMonthlySaving ?? openOpps.reduce((s, o) => s + o.economics.estimatedMonthlySaving, 0);
   const security = result.findings.filter((f) => f.pillar === "security");
   const reliability = result.findings.filter((f) => f.pillar === "reliability");
   const accounts = result.accounts?.length ?? 1;
+  // Recompute the account/region breakdowns from the opportunities so $0 hygiene
+  // items are excluded even for scans stored before this change.
+  const breakdown = summary ? { byAccount: summariseByAccount(openOpps), byRegion: summariseByRegion(openOpps) } : null;
   const realised = summary?.realised ?? realisedTotals(result.opportunities);
   const realisedPct = realised.predictedMonthlySaving > 0 ? Math.round((realised.realisedMonthlySaving / realised.predictedMonthlySaving) * 100) : 0;
 
@@ -115,7 +121,7 @@ export function DashboardView({
                 <Bars
                   title="By account"
                   currency={currency}
-                  rows={(summary?.byAccount ?? []).map((a) => ({
+                  rows={((breakdown ?? summary)?.byAccount ?? []).map((a) => ({
                     label: a.accountName ?? a.accountId,
                     sublabel: `${a.opportunityCount}`,
                     total: a.potentialMonthlySaving,
@@ -124,7 +130,7 @@ export function DashboardView({
                 <Bars
                   title="By region"
                   currency={currency}
-                  rows={(summary?.byRegion ?? []).map((r) => ({
+                  rows={((breakdown ?? summary)?.byRegion ?? []).map((r) => ({
                     label: r.region,
                     sublabel: `${r.opportunityCount}`,
                     total: r.potentialMonthlySaving,
@@ -141,7 +147,14 @@ export function DashboardView({
                   </button>
                 )}
               </div>
-              <OpportunityList items={openOpps} onOpen={setOpen} limit={compact ? 4 : 6} />
+              {openOpps.length === 0 && hygieneCount > 0 ? (
+                <div className="empty-state" data-testid="no-savings">
+                  No savings in this scan. {hygieneCount} low-priority hygiene item{hygieneCount === 1 ? "" : "s"} with a $0.00 estimated saving{" "}
+                  {hygieneCount === 1 ? "is" : "are"} under <a href="/aws/opportunities?show=hygiene">Opportunities → Hygiene ($0)</a>.
+                </div>
+              ) : (
+                <OpportunityList items={openOpps} onOpen={setOpen} limit={compact ? 4 : 6} />
+              )}
             </section>
           </>
         )}

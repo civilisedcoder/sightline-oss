@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { cloudFormationCli, consoleSteps, launchStackUrl, validateRoleOptions } from "@/lib/setup/role-onboarding";
+import { ROLE_TEMPLATE_FILE_NAME, cloudFormationCli, consoleSteps, launchStackUrl, validateRoleOptions } from "@/lib/setup/role-onboarding";
 import { DEFAULT_ENABLE_BEDROCK, prettyJson, rolePermissionPolicies, roleTrustPolicy } from "@/lib/setup/role-policies";
 
 interface RoleKit {
@@ -9,6 +9,7 @@ interface RoleKit {
   scannerPrincipalArn: string;
   scannerPrincipalConfigured: boolean;
   region: string;
+  appRegion?: string;
   templateUrl: string | null;
 }
 
@@ -93,7 +94,7 @@ export function RoleOnboardingOptions({
 
   const externalId = freshExternalId ?? kit?.externalId ?? "";
   const scanner = kit?.scannerPrincipalArn ?? "";
-  const region = kit?.region ?? "us-east-1";
+  const region = kit?.region ?? kit?.appRegion ?? "us-east-1";
   const opts = useMemo(
     () => ({ externalId, scannerPrincipalArn: scanner, enableBedrock: bedrock, bedrockInvocationLogBucket: logsBucket.trim() }),
     [externalId, scanner, bedrock, logsBucket]
@@ -128,8 +129,9 @@ export function RoleOnboardingOptions({
       {kitError && <p className="small field-error">{kitError}</p>}
       {kit && !externalId && <p className="small muted">Generate an External ID above first; it is filled into every option below.</p>}
       {kit && !kit.scannerPrincipalConfigured && (
-        <p className="small field-error">
-          The Sightline scanner principal isn&apos;t configured. Set <code>SIGHTLINE_SCANNER_PRINCIPAL_ARN</code> on the server so the trusted principal can be filled in.
+        <p className="small notice warn" role="status">
+          Sightline couldn&apos;t work out which AWS identity it runs as, so the trusted principal is left as a placeholder. Give the server AWS credentials (for example mount
+          your <code>~/.aws</code> and set <code>AWS_PROFILE</code>), or set <code>SIGHTLINE_SCANNER_PRINCIPAL_ARN</code>, then reload.
         </p>
       )}
       {problems.map((p) => (
@@ -170,14 +172,20 @@ export function RoleOnboardingOptions({
                 </p>
               )}
               <div>
-                <a className="button small" href={downloadHref} download>
+                <a className="button small" href={downloadHref} download={ROLE_TEMPLATE_FILE_NAME}>
                   Download template
                 </a>
                 <p className="small muted">
                   The template with your External ID and scanner principal as defaults. In CloudFormation → Create stack → Upload a template file. The file contains the External ID; keep it private.
                 </p>
               </div>
-              <CopyBlock title="Or use the AWS CLI" text={cli} language="bash" />
+              <div>
+                <p className="small muted">
+                  Save the downloaded <code>{ROLE_TEMPLATE_FILE_NAME}</code> first, then run this from the folder you saved it in (the command reads <code>--template-file {ROLE_TEMPLATE_FILE_NAME}</code>).
+                  It creates the stack in <code>{region}</code>.
+                </p>
+                <CopyBlock title="Or use the AWS CLI" text={cli} language="bash" />
+              </div>
             </div>
           </li>
           <li>

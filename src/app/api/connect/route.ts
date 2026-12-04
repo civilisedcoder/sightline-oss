@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { authorizeRequest } from "@/lib/auth";
 import { isValidRegionName } from "@/lib/scan-engine/regions";
 import {
+  resolveScannerPrincipal,
   DEFAULT_MEMBER_ROLE_NAME,
   InvalidAccountError,
   assumeCustomerRole,
@@ -177,7 +178,7 @@ export async function POST(request: Request) {
         error: "Connect failed",
         detail: message,
         hint: "Ensure the customer role trusts SIGHTLINE_SCANNER_PRINCIPAL_ARN with sts:ExternalId, and that local credentials can call sts:AssumeRole. Organization connections also need organizations:DescribeOrganization and organizations:ListAccounts on the management / delegated-admin role (docs/org-account-policy.json).",
-        scannerPrincipalArn: getScannerPrincipalArn(),
+        scannerPrincipalArn: (await resolveScannerPrincipal()).arn ?? getScannerPrincipalArn(),
       },
       { status: 400 }
     );
@@ -206,7 +207,7 @@ export async function GET(request: Request) {
   }
 
   const active = await getActiveConnection();
-  const scannerPrincipalArn = getScannerPrincipalArn();
+  const scannerPrincipalArn = (await resolveScannerPrincipal()).arn ?? getScannerPrincipalArn();
   return NextResponse.json({
     active: active ? connectionToPublic(active) : null,
     connections: await listConnections(),

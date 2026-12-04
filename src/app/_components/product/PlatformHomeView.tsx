@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import type { CostOpportunity } from "@/lib/scan-engine/cost-opportunity";
-import { MODULES, getModule, summarisePlatform, type ModuleId } from "@/lib/modules/registry";
+import { MODULES, getModule, moduleForOpportunity, summarisePlatform, type ModuleId } from "@/lib/modules/registry";
+import { hygieneOpportunities } from "@/lib/scan-engine/savings-filter";
 import { categoryLabel, money, savingText } from "./format";
 
 /**
@@ -30,6 +32,10 @@ export function PlatformHomeView({
   const isOn = (id: ModuleId) => !enabled || enabled.includes(id);
   const all = summarisePlatform(opportunities, currency);
   const s = enabled ? summarisePlatform(opportunities.filter((o) => all.ranked.some((r) => r.opportunity.id === o.id && isOn(r.moduleId))), currency) : all;
+  const hygiene = hygieneOpportunities(opportunities).filter((o) => {
+    const m = moduleForOpportunity(o);
+    return !enabled || !m || enabled.includes(m.id);
+  });
   return (
     <>
       <section className="stats" aria-label="Savings across modules">
@@ -52,8 +58,18 @@ export function PlatformHomeView({
       <section className="panel">
         <h2 className="panel-title">Top savings across modules, ranked by monthly saving</h2>
         {s.ranked.length === 0 ? (
-          <div className="empty-state">
-            {enabled && enabled.length === 0 ? "No modules set up yet. Set up AWS or LLM spend below to see savings." : "No open opportunities yet. Run a scan in a module to see savings."}
+          <div className="empty-state" data-testid="no-savings">
+            {enabled && enabled.length === 0 ? (
+              "No modules set up yet. Set up AWS or LLM spend below to see savings."
+            ) : hygiene.length > 0 ? (
+              <>
+                No savings found in your latest scans. {hygiene.length} low-priority hygiene item{hygiene.length === 1 ? "" : "s"} with a $0.00 estimated
+                saving {hygiene.length === 1 ? "is" : "are"} listed under{" "}
+                <Link href="/aws/opportunities?show=hygiene">Opportunities → Hygiene ($0)</Link>.
+              </>
+            ) : (
+              "No open savings yet. Run a scan in a module to see savings; new idle, oversized or wasteful resources will be ranked here."
+            )}
           </div>
         ) : (
           <ol className="opp-list">
