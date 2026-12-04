@@ -2,7 +2,7 @@
 
 Get Sightline running locally in about five minutes, look around on sample data, then point it at a real AWS account with a read-only role. Nothing in the first two steps calls AWS.
 
-## 1. Try the demo (one command)
+## 1. Start Sightline (one command)
 
 You need Docker with Compose v2 and `openssl`.
 
@@ -14,8 +14,7 @@ cd sightline
 
 The script writes a `.env` file with fresh random secrets (mode 600, ignored by git), builds the image, and starts Sightline with a Postgres container. When it prints the URLs:
 
-- **http://localhost:3000/demo**: a fictional organisation with savings opportunities, findings, scan history, AI spend and the setup walkthroughs. No sign-in, no AWS calls.
-- **http://localhost:3000/login**: sign in with the admin secret (`grep SIGHTLINE_API_SECRET .env`).
+- **http://localhost:3000**: the first time, **Set your admin password** (creates the first admin account). After that, the sign-in page. You can also sign in with the admin secret (`grep SIGHTLINE_API_SECRET .env`) via **Use the API secret instead**.
 - **http://localhost:3000/docs/api/explorer**: the interactive API explorer (Swagger UI).
 
 Stop it with `docker compose down` (add `-v` to delete the database volume too).
@@ -49,7 +48,7 @@ Sightline only reads. Every check uses `Describe*`, `List*`, `Get*` or Cost Expl
 
 1. Sign in and open **AWS → Setup** (`/aws/setup`).
 2. Pick **in-account** (Sightline uses the credentials it runs with) or **AssumeRole** (Sightline assumes a read-only role you create, with an External ID).
-3. Deploy the read-only role from [`deploy/customer-role/sightline-read-only-role.yaml`](../deploy/customer-role/sightline-read-only-role.yaml) (CloudFormation) or [`deploy/in-account/terraform`](../deploy/in-account/terraform). Review the policy first; it is short.
+3. Create the read-only role with one of the three tabs: **CloudFormation** (Launch stack when `SIGHTLINE_CFN_TEMPLATE_URL` points at a public https S3 copy of [`deploy/customer-role/sightline-read-only-role.yaml`](../deploy/customer-role/sightline-read-only-role.yaml), Download template, or the `aws cloudformation deploy` CLI command), **Terraform**, or **Manual (IAM console)** step by step with the trust and permissions JSON. Review the policy first; it is short. See [Connecting AWS](connect-setup.md#three-ways-to-create-the-read-only-role).
 4. Paste the role ARN, choose regions, run the **permission test**, then the first scan.
 
 For a laptop trial with the Compose stack, give the container a read-only profile: uncomment the `~/.aws` volume and `AWS_PROFILE` in `docker-compose.yml`. On AWS, prefer an instance or task role.

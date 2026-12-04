@@ -47,7 +47,7 @@ kubectl -n sightline rollout status deploy/sightline
 kubectl -n sightline port-forward svc/sightline 3000:3000
 ```
 
-Then http://127.0.0.1:3000/demo (sample data), http://127.0.0.1:3000/login (the `api-secret` value), and http://127.0.0.1:3000/docs/api/explorer.
+Then open http://127.0.0.1:3000: the first time it shows **Set your admin password**; afterwards sign in at http://127.0.0.1:3000/login (admin account, or the `api-secret` value). Docs and the API explorer: http://127.0.0.1:3000/docs/api/explorer.
 
 ## 3. Useful values
 

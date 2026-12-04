@@ -48,3 +48,33 @@ Optional CUR permits restricted Athena execution/results-prefix writes; optional
 | Secret decryption fails | Restore the correct key or re-enter the External ID; follow the rotation runbook |
 
 For production deployment, recovery and encryption rotation, follow the [User Guide](user-guide.md), [Developer Guide](developer-guide.md) and [operator runbook](operations/runbook.md).
+
+## Three ways to create the read-only role
+
+**AWS → Setup** (`/aws/setup`), step 2, has three tabs next to each other. All three create the same role from [`deploy/customer-role/sightline-read-only-role.yaml`](../deploy/customer-role/sightline-read-only-role.yaml): the trust policy allows only your Sightline scanner principal with your External ID, and the permissions are List/Describe/Get reads only. The permissions-policy and trust-policy JSON shown in the console tab are generated from that template, and a unit test fails if they differ.
+
+Generate an External ID first. Admins can reopen the setup guide later and the External ID is filled in again (loading it is written to the audit log).
+
+### CloudFormation
+
+- **Launch stack**: a CloudFormation quick-create link (`https://console.aws.amazon.com/cloudformation/home?region=<region>#/stacks/quickcreate?templateURL=…&stackName=sightline-read-only&param_ExternalId=…&param_ScannerPrincipalArn=…`). It only appears when `SIGHTLINE_CFN_TEMPLATE_URL` is a public https S3 URL of the template (for example `https://<bucket>.s3.<region>.amazonaws.com/sightline-read-only-role.yaml`). Sightline doesn't host the template, so without that setting the button is hidden and you use one of the next two.
+- **Download template**: downloads the template with `ExternalId` and `ScannerPrincipalArn` filled in as parameter defaults. In the CloudFormation console choose **Create stack → With new resources → Upload a template file**. The downloaded file contains the External ID, so keep it private.
+- **AWS CLI**: copy the `aws cloudformation deploy` command, which passes `--parameter-overrides` and `--capabilities CAPABILITY_NAMED_IAM`, then the `describe-stacks` command that prints the `RoleArn` output.
+
+Then paste the `RoleArn` output into **Role ARN** and continue to the permission test.
+
+Template parameters: `ExternalId`, `ScannerPrincipalArn`, `RoleName` (default `SightlineReadOnly`), `EnableBedrock` (default `true`, adds read-only Bedrock listing for the LLM module), `BedrockInvocationLogBucket` (optional, off by default). Output: `RoleArn`.
+
+### Terraform
+
+Copy the Terraform snippet, export the External ID as `TF_VAR_sightline_external_id`, run `terraform apply`, and paste the `sightline_role_arn` output. The in-account module is in [`deploy/in-account/terraform`](../deploy/in-account/terraform).
+
+### Manual (IAM console)
+
+1. IAM → **Roles** → **Create role**.
+2. **Trusted entity type**: AWS account → **Another AWS account**, and enter the Sightline scanner account ID (shown in the tab). Tick **Require external ID** and paste the External ID shown (copyable). Leave **Require MFA** unticked. Choose **Next**.
+3. On **Add permissions** don't attach managed policies such as `ReadOnlyAccess`. Choose **Next**.
+4. **Role name**: `SightlineReadOnly`. Choose **Create role**.
+5. Open the role → **Trust relationships** → **Edit trust policy** and check it matches the trust-policy JSON in the tab.
+6. **Permissions** → **Add permissions** → **Create inline policy** → **JSON**. Paste the permissions-policy JSON from the tab (it includes the optional Bedrock statement unless you untick it), name it `SightlineReadOnly`, and create it. A customer-managed policy with the same JSON works too.
+7. Copy the role ARN and paste it into **Role ARN** in Sightline.

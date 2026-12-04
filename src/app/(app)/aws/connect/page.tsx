@@ -220,7 +220,7 @@ export default function ConnectPage() {
             <li>Run scans from your own environment; billing and resource data stay with you.</li>
           </ol>
           <p className="meta">Remove it any time by deleting the stack (or <code>terraform destroy</code>).</p>
-          <Link className="button" href="/#deploy">
+          <Link className="button" href="/docs/aws-connection">
             In-account setup guide
           </Link>
         </section>

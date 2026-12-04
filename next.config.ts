@@ -7,7 +7,14 @@ const nextConfig: NextConfig = {
   ...(process.env.SIGHTLINE_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   // Pre-module routes (/findings, /ai-spend, …) move into /aws/* and /llm/*.
   async redirects() {
-    return legacyRedirects();
+    return [
+      ...legacyRedirects(),
+      // Removed marketing pages: product and pricing live on the SignalCost website; docs stay here.
+      { source: "/demo", destination: "/docs", permanent: false },
+      { source: "/demo/:path*", destination: "/docs", permanent: false },
+      { source: "/pricing", destination: "/docs", permanent: false },
+      { source: "/product", destination: "/docs", permanent: false },
+    ];
   },
   // Share links carry their token in the URL: never leak it in Referer, never cache or index.
   async headers() {

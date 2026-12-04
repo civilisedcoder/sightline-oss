@@ -454,3 +454,90 @@ code {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* Product sign-in: first-run admin setup and login (centred card, no marketing). */
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--bg);
+}
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+}
+.auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem 2rem;
+}
+.auth-foot {
+  text-align: center;
+  padding: 1rem;
+}
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.75rem;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.08);
+}
+.auth-card h1 {
+  font-size: 1.35rem;
+  margin: 0 0 0.35rem;
+}
+.auth-card .auth-sub {
+  margin: 0 0 1.25rem;
+}
+.auth-card form {
+  display: grid;
+  gap: 0.9rem;
+}
+.auth-card .field {
+  display: grid;
+  gap: 0.3rem;
+}
+.auth-card input[type="email"],
+.auth-card input[type="password"],
+.auth-card input[type="text"] {
+  width: 100%;
+}
+.auth-card .auth-submit {
+  width: 100%;
+  justify-content: center;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+.auth-sso {
+  display: grid;
+  gap: 0.6rem;
+}
+.auth-sso .button {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}

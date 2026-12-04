@@ -113,7 +113,7 @@ Verified against runtime source, scripts, the Terraform provider and the operato
 | `SIGHTLINE_LLM_MAX_RETRIES` | Default 2, clamped 0–5; transient retry with backoff and Retry-After. |
 | `SIGHTLINE_LLM_HTTP_REFERER` | Optional OpenRouter HTTP-Referer header. |
 | `SIGHTLINE_LLM_APP_TITLE` | Optional OpenRouter X-Title; default Sightline. |
-| `SIGHTLINE_CFN_TEMPLATE_URL` | HTTPS scanner/customer role template URL for wizard quick-create links. Does not deploy web hosting. |
+| `SIGHTLINE_CFN_TEMPLATE_URL` | Public https S3 URL of `deploy/customer-role/sightline-read-only-role.yaml`. When set (and an S3 https URL), the AWS setup guide shows a one-click CloudFormation **Launch stack** link with the External ID and scanner principal prefilled. Unset: the button is hidden; use Download template or the CLI. Does not deploy web hosting. |
 | `SIGHTLINE_LLM_CFN_TEMPLATE_URL` | HTTPS Bedrock read-only role template URL for LLM wizard quick-create links. |
 
 ## IaC and tool paths

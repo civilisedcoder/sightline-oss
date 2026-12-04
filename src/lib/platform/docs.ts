@@ -1,6 +1,7 @@
 /**
  * Read-modify-write helpers for platform config documents, serialised per
- * key within this process (the app runs as one task in-account), so two
+ * key within this process and, on Postgres, across app instances too (a
+ * transaction-scoped advisory lock, see PlatformStore.withConfigLock), so two
  * concurrent saves can't drop each other's changes.
  */
 import { getPlatformStore, type PlatformStore } from "./store";
@@ -17,10 +18,12 @@ export function updateDoc<T, R>(key: string, fallback: T, fn: (doc: T) => Promis
   const next = prev
     .catch(() => undefined)
     .then(async () => {
-      const cur = structuredClone((await store.getConfig<T>(key)) ?? fallback);
-      const { doc, result } = await fn(cur);
-      await store.putConfig(key, doc);
-      return result;
+      return store.withConfigLock(key, async (tx) => {
+        const cur = structuredClone((await tx.getConfig<T>(key)) ?? fallback);
+        const { doc, result } = await fn(cur);
+        await tx.putConfig(key, doc);
+        return result;
+      });
     });
   locks.set(lockKey, next);
   const cleanup = () => {

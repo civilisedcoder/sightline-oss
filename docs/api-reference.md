@@ -827,6 +827,7 @@ These UI/internal routes are listed for completeness from the RBAC table, not pr
 | Route | Methods and minimum access |
 |---|---|
 | `/api/auth/login` | POST: public |
+| `/api/auth/setup` | GET: public; POST: public |
 | `/api/auth/mfa/verify` | POST: public |
 | `/api/auth/logout` | POST: public |
 | `/api/auth/oidc/login` (Enterprise) | GET: public |
@@ -858,6 +859,8 @@ These UI/internal routes are listed for completeness from the RBAC table, not pr
 | `/api/setup` | GET: viewer |
 | `/api/setup/[module]` | GET: viewer; PUT: admin |
 | `/api/setup/[module]/external-id` | POST: admin |
+| `/api/setup/[module]/role-kit` | GET: admin |
+| `/api/setup/[module]/role-template` | GET: admin |
 | `/api/setup/[module]/scan` | POST: editor |
 | `/api/setup/[module]/test` | POST: admin |
 | `/api/jira/issues` (Enterprise) | GET: viewer; POST: editor |

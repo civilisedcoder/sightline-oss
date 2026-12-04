@@ -21,7 +21,7 @@ Sightline Community {{ .Chart.AppVersion }} is installed as "{{ .Release.Name }}
    Then open http://127.0.0.1:3000
 {{- end }}
 
-3. Sign in at /login with SIGHTLINE_API_SECRET (the api-secret key on Secret "{{ include "sightline.secretName" . }}"), try /demo (sample data, no AWS), or the API explorer at /docs/api/explorer.
+3. Sign in at /login with SIGHTLINE_API_SECRET (the api-secret key on Secret "{{ include "sightline.secretName" . }}"), or open / on first run to set your admin password; the API explorer at /docs/api/explorer.
 
 4. Connect a read-only AWS role: see docs/deploy-kubernetes.md and deploy/customer-role/. For EKS, set serviceAccount.annotations."eks.amazonaws.com/role-arn".
 

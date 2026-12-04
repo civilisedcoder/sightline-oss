@@ -16,8 +16,8 @@ The script writes a `.env` file with fresh random secrets (mode 600, ignored by 
 
 | URL | What it is |
 |---|---|
-| http://localhost:3000/demo | Sample organisation, no sign-in, no AWS |
-| http://localhost:3000/login | Sign in with `grep SIGHTLINE_API_SECRET .env` |
+| http://localhost:3000 | First run: **Set your admin password**. Afterwards: sign in |
+| http://localhost:3000/login | Sign in with your admin account, or with `grep SIGHTLINE_API_SECRET .env` (Use the API secret instead) |
 | http://localhost:3000/docs/api/explorer | Interactive API explorer (Swagger UI) |
 | http://localhost:3000/api/health | Liveness probe (`{"status":"ok","version":"..."}`) |
 

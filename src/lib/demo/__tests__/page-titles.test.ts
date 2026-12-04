@@ -40,6 +40,10 @@ describe("accessibility: landmarks and page titles", () => {
       const page = path.join(APP_DIR, r, "page.tsx");
       if (existsSync(page)) assert.doesNotMatch(readFileSync(page, "utf8"), /<main[\s>]/, r);
     }
-    assert.match(readFileSync(path.join(process.cwd(), "src/app/login/page.tsx"), "utf8"), /<main id="main"/);
+    // Sign-in pages: the (auth) layout owns <main>; the pages render a <section> card.
+    assert.match(readFileSync(path.join(process.cwd(), "src/app/(auth)/layout.tsx"), "utf8"), /<main id="main"/);
+    for (const f of ["src/app/(auth)/login/page.tsx", "src/app/(auth)/setup/admin/FirstRunForm.tsx"]) {
+      assert.doesNotMatch(readFileSync(path.join(process.cwd(), f), "utf8"), /<main[\s>]/, f);
+    }
   });
 });

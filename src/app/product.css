@@ -539,3 +539,16 @@ body:has(.demo-embed) .site-footer { display: none; }
  .site-nav a { font-size: .82rem; }
  .module-switcher { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
+
+/* Role onboarding tabs (CloudFormation / Terraform / manual console) */
+.role-onboarding { margin-top: 1rem; }
+.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 0.5rem 0.9rem; color: var(--muted); cursor: pointer; font: inherit; }
+.tab.selected { color: var(--text, inherit); border-bottom-color: var(--accent, currentColor); font-weight: 600; }
+.tab-panel { padding-top: 0.9rem; display: grid; gap: 0.8rem; }
+.tab-panel[hidden] { display: none; }
+.onboarding-list, .onboarding-steps { padding-left: 1.3rem; display: grid; gap: 0.8rem; margin: 0; }
+.onboarding-choices { display: grid; gap: 0.8rem; margin-top: 0.5rem; }
+.copy-block-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.copy-value { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.role-options { margin-top: 0.8rem; }

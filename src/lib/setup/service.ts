@@ -25,6 +25,10 @@ import {
   LLM_ROLE_TEMPLATE_PATH,
   ROLE_TEMPLATE_PATH,
 } from "./role-template";
+import { prefilledTemplate, isValidTemplateUrl } from "./role-onboarding";
+import { isValidLogBucket } from "./role-policies";
+import { authorizeRequest } from "@/lib/auth";
+import { audit, clientIp } from "@/lib/platform/audit";
 import {
   applyAwsPatch,
   applyLlmPatch,
@@ -234,6 +238,57 @@ export async function issueExternalId(store: ScanStore, m: SetupModuleId): Promi
     masked,
     quickCreateUrl: quickCreateUrl({ mode: "saas", templateUrl: process.env.SIGHTLINE_LLM_CFN_TEMPLATE_URL, region: s.bedrock.region, externalId, scannerPrincipalArn: scanner, stackName: "SightlineBedrockReadOnly" }),
   };
+}
+
+/* ───────────────────────────── role onboarding kit ───────────────────────────── */
+
+/**
+ * Admin-only: the stored External ID (unsealed) plus the scanner principal,
+ * region and the configured quick-create template URL, for the CloudFormation
+ * and manual-console onboarding tabs. Audited as a read of the External ID.
+ */
+export async function roleKit(store: ScanStore, m: SetupModuleId, request?: Request) {
+  const scanner = getScannerPrincipalArn();
+  let externalId: string | null = null;
+  let region = "us-east-1";
+  let templateUrl: string | undefined;
+  if (m === "aws") {
+    const s = await loadAwsSetup(store);
+    region = s.regions[0] ?? "us-east-1";
+    templateUrl = process.env.SIGHTLINE_CFN_TEMPLATE_URL?.trim();
+    if (s.externalIdEnc) externalId = (await openSecret(s.externalIdEnc, EXTERNAL_ID_PURPOSE)).value;
+  } else {
+    const s = await loadLlmSetup(store);
+    region = s.bedrock.region;
+    templateUrl = process.env.SIGHTLINE_LLM_CFN_TEMPLATE_URL?.trim();
+    if (s.bedrock.externalIdEnc) externalId = (await openSecret(s.bedrock.externalIdEnc, LLM_EXTERNAL_ID_PURPOSE)).value;
+  }
+  if (externalId && request) {
+    const auth = await authorizeRequest(request).catch(() => null);
+    const actor = auth && auth.ok ? { sub: auth.principal.sub, email: auth.principal.email, role: auth.principal.role, via: auth.principal.via } : { sub: "unknown" };
+    await audit({ action: "setup.external-id-viewed", actor, target: `${m} role onboarding`, ip: clientIp(request.headers) });
+  }
+  return {
+    module: m,
+    externalId,
+    scannerPrincipalArn: scanner,
+    scannerPrincipalConfigured: !scanner.includes("YOUR_"),
+    region,
+    templateUrl: isValidTemplateUrl(templateUrl) ? templateUrl : null,
+  };
+}
+
+/** Admin-only: the customer-role template with parameter defaults prefilled. */
+export async function prefilledRoleTemplate(store: ScanStore, opts: { enableBedrock?: boolean; bedrockInvocationLogBucket?: string } = {}): Promise<string> {
+  const s = await loadAwsSetup(store);
+  const externalId = s.externalIdEnc ? (await openSecret(s.externalIdEnc, EXTERNAL_ID_PURPOSE)).value : "";
+  if (opts.bedrockInvocationLogBucket && !isValidLogBucket(opts.bedrockInvocationLogBucket)) throw new SetupError("Invalid bucket name.");
+  return prefilledTemplate({
+    externalId,
+    scannerPrincipalArn: getScannerPrincipalArn(),
+    enableBedrock: opts.enableBedrock,
+    bedrockInvocationLogBucket: opts.bedrockInvocationLogBucket,
+  });
 }
 
 /* ───────────────────────────── role tests ───────────────────────────── */

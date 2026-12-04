@@ -25,7 +25,7 @@ until curl -fsS "http://localhost:${port}/api/health" >/dev/null 2>&1; do
 done
 echo
 echo "Sightline is up:"
-echo "  Demo (sample data, no AWS):  http://localhost:${port}/demo"
+echo "  Open (first run: set your admin password): http://localhost:${port}/"
 echo "  Sign in:                     http://localhost:${port}/login"
 echo "  Admin secret:                grep SIGHTLINE_API_SECRET .env"
 echo "  API explorer (Swagger UI):   http://localhost:${port}/docs/api/explorer"

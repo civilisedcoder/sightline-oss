@@ -19,6 +19,7 @@
     "check:oss": "tsx scripts/check-oss.ts",
     "openapi": "tsx scripts/generate-openapi.ts",
     "permissions-doc": "tsx scripts/generate-permissions-doc.ts",
+    "role-template": "tsx scripts/generate-role-template.ts",
     "docs:site": "tsx scripts/docs-site/prepare.ts",
     "e2e:oss": "bash scripts/e2e/oss-smoke.sh",
     "chart:lint": "helm lint charts/sightline --strict -f charts/sightline/ci/quickstart-values.yaml",
@@ -67,7 +68,8 @@
     "eslint-config-next": "^16.4.6",
     "swagger-ui-dist": "5.36.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=20"

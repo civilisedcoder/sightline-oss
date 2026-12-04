@@ -187,7 +187,7 @@ describe("scheduler skips unlicensed ee jobs", () => {
 
 describe("proxy gate", () => {
   const req = (p: string, headers: Record<string, string> = {}) => new NextRequest(new URL(p, "https://sl.test"), { headers });
-  test("unlicensed ee APIs get 402 (even token-authenticated ingest), pages redirect to pricing", async () => {
+  test("unlicensed ee APIs get 402 (even token-authenticated ingest), pages redirect to the app home", async () => {
     setLicensedFeaturesForTests([]);
     const prev = process.env.SIGHTLINE_API_SECRET;
     process.env.SIGHTLINE_API_SECRET = "s3cret-for-tests-only";
@@ -199,7 +199,7 @@ describe("proxy gate", () => {
       }
       const page = await proxy(req("/aws/iac"));
       assert.equal(page.status, 307);
-      assert.equal(new URL(page.headers.get("location")!).pathname, "/pricing");
+      assert.equal(new URL(page.headers.get("location")!).pathname, "/app");
       assert.equal(new URL(page.headers.get("location")!).searchParams.get("feature"), "iac-agent");
       // Core is untouched: an authenticated core call passes, an unauthenticated one is still 401.
       assert.equal((await proxy(req("/api/aws/costs", { authorization: "Bearer s3cret-for-tests-only" }))).status, 200);

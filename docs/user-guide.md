@@ -4,7 +4,7 @@ Sightline is an in-account FinOps platform for AWS, Kubernetes and AI spend. It 
 
 ## 1. Try it safely
 
-Open [/demo](/demo). It uses a fictional organisation bundled with the app and makes no AWS, billing or model calls. Choose AWS or LLM in the module switcher; explore opportunities, findings, scan history and the setup walkthroughs. The public demo does not contain every authenticated feature. Other pages have their own Demo data switches where indicated below.
+Open http://localhost:3000. The first time, Sightline asks you to **set your admin password**; after that you sign in. Pages with a Demo data switch show a fictional organisation bundled with the app and make no AWS, billing or model calls.
 
 ![AWS overview on fictional sample data](../public/screenshots/aws-overview.webp)
 
@@ -140,6 +140,8 @@ Imported cost participates in cost explorer, reports, dashboards, anomalies, sel
 
 The route/method table in `src/lib/auth/rbac.ts` is authoritative; unmapped operations require admin. The legacy API secret acts as admin but is not a public scoped key.
 
+**First run:** on a fresh install, open the app and **set your admin password** (email + password, at least 12 characters). This creates the first admin and signs you in. The screen closes as soon as an admin exists; later visits go to the sign-in page.
+
 **Local users:** Admin → Users creates named email/password accounts. Temporary passwords must be changed at first login under Your account. Passwords need at least 12 characters and must not contain the email. Five failed attempts lock the email for 15 minutes. Role changes, disable/reset revoke that user's sessions.
 
 **MFA:** Your account → Two-factor authentication. Enrol an authenticator, confirm a code and store the ten single-use recovery codes offline; they are displayed once. Codes cannot be replayed. `SIGHTLINE_REQUIRE_MFA=1` requires enrolment for local users. An admin can reset a lost factor; this signs the user out. The bootstrap API-secret login is not a named MFA account: keep it in your secret manager and use named users day to day.
@@ -160,7 +162,7 @@ Admin → Audit provides a hash-chained append-only history of logins, denials, 
 
 | Symptom | What to do |
 |---|---|
-| Login redirects or 503 | Check the API secret, TLS proxy, cookie Secure setting and public URL. A public `/docs` or `/pricing` must not require login. |
+| Login redirects or 503 | Check the API secret, TLS proxy, cookie Secure setting and public URL. The public `/docs` pages must not require login. |
 | Scan says fixture/sample | It is not a live-account result. Check credentials/AssumeRole and mode before using figures. |
 | 409, no account connected | Complete the module connection. An overlapping scan may also return 409. |
 | Partial/failed regions | Open Scan history, inspect missing IAM permissions/SCPs and enabled regions. Do not silently ignore gaps. |

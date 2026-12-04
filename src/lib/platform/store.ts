@@ -9,7 +9,7 @@
  */
 import { appendFile, mkdir, readFile, rename, writeFile } from "fs/promises";
 import path from "path";
-import type { PoolLike } from "@/lib/store/pg-store";
+import type { PoolLike, Queryable } from "@/lib/store/pg-store";
 import { runMigrations } from "@/lib/store/migrate";
 import { lockedAppend } from "./chain-lock";
 import { DEFAULT_TENANT_ID } from "@/lib/store/types";
@@ -35,6 +35,20 @@ export interface PlatformStore {
    * return the window's count. Postgres shares the count across instances.
    */
   hit(key: string, windowMs: number, now?: Date): Promise<number>;
+  /**
+   * Run `fn` while holding an exclusive lock on config document `key`. Postgres
+   * takes a transaction-scoped advisory lock shared by every app instance and
+   * passes a `tx` bound to that transaction, so the read-modify-write is
+   * atomic across instances. File/memory stores run as one instance and pass
+   * themselves as `tx` (the caller serialises in-process).
+   */
+  withConfigLock<R>(key: string, fn: (tx: ConfigTx) => Promise<R>): Promise<R>;
+}
+
+/** Read/write access to one config document, possibly inside a lock. */
+export interface ConfigTx {
+  getConfig<T>(key: string): Promise<T | undefined>;
+  putConfig<T>(key: string, value: T): Promise<void>;
 }
 
 const KEY_RE = /^[a-z][a-z0-9-]{0,63}$/;
@@ -51,6 +65,10 @@ export class FilePlatformStore implements PlatformStore {
 
   constructor(private readonly dir: string | null) {
     this.kind = dir ? "file" : "memory";
+  }
+
+  withConfigLock<R>(_key: string, fn: (tx: ConfigTx) => Promise<R>): Promise<R> {
+    return fn(this);
   }
 
   private async load() {
@@ -163,20 +181,50 @@ export class PgPlatformStore implements PlatformStore {
     return this.ready;
   }
 
+  private txFor(q: Queryable): ConfigTx {
+    const tenantId = this.tenantId;
+    return {
+      async getConfig<T>(key: string) {
+        checkKey(key);
+        const r = await q.query<{ value: T }>("SELECT value FROM platform_config WHERE tenant_id = $1 AND key = $2", [tenantId, key]);
+        return r.rows[0]?.value;
+      },
+      async putConfig<T>(key: string, value: T) {
+        checkKey(key);
+        await q.query(
+          "INSERT INTO platform_config (tenant_id, key, value, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
+          [tenantId, key, JSON.stringify(value)]
+        );
+      },
+    };
+  }
+
   async getConfig<T>(key: string) {
-    checkKey(key);
     await this.init();
-    const r = await this.pool.query<{ value: T }>("SELECT value FROM platform_config WHERE tenant_id = $1 AND key = $2", [this.tenantId, key]);
-    return r.rows[0]?.value;
+    return this.txFor(this.pool).getConfig<T>(key);
   }
 
   async putConfig<T>(key: string, value: T) {
+    await this.init();
+    return this.txFor(this.pool).putConfig<T>(key, value);
+  }
+
+  async withConfigLock<R>(key: string, fn: (tx: ConfigTx) => Promise<R>): Promise<R> {
     checkKey(key);
     await this.init();
-    await this.pool.query(
-      "INSERT INTO platform_config (tenant_id, key, value, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
-      [this.tenantId, key, JSON.stringify(value)]
-    );
+    const c = await this.pool.connect();
+    try {
+      await c.query("BEGIN");
+      await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`sightline-config:${this.tenantId}:${key}`]);
+      const r = await fn(this.txFor(c));
+      await c.query("COMMIT");
+      return r;
+    } catch (e) {
+      await c.query("ROLLBACK").catch(() => undefined);
+      throw e;
+    } finally {
+      c.release();
+    }
   }
 
   async appendAudit(entry: StoredAuditEntry) {

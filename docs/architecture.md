@@ -28,7 +28,7 @@ flowchart LR
 
 ## Request path
 
-1. **Gate.** `src/proxy.ts` classifies every path (`src/lib/auth/route-access.ts`): public pages (landing, demo, docs, share links, health), scoped-key APIs (`/api/v1`, `/api/mcp`), and everything else behind a session. Handlers re-check access with the same default-deny RBAC table (`src/lib/auth/rbac.ts`).
+1. **Gate.** `src/proxy.ts` classifies every path (`src/lib/auth/route-access.ts`): public pages (`/` redirect, first-run `/setup/admin`, docs and API explorer, share links, health), scoped-key APIs (`/api/v1`, `/api/mcp`), and everything else behind a session. Handlers re-check access with the same default-deny RBAC table (`src/lib/auth/rbac.ts`).
 2. **Scan.** The runner resolves credentials (in-account, or AssumeRole with an External ID), fans out over accounts and regions with bounded concurrency, and isolates failures per account and region. Each check returns typed findings and cost opportunities.
 3. **Economics.** Savings come from Cost Explorer, CUR via Athena, or verified list prices, in code. The optional AI layer receives minimised, stored results and its output is checked so it cannot change a figure.
 4. **Store.** Scan runs and results, settings, audit log (hash-chained) and rate limits go to Postgres when `DATABASE_URL` is set, otherwise to files under `.data/`. Stored secrets are sealed with KMS or a local AES-256-GCM key.

@@ -5,8 +5,8 @@ import { NextRequest } from "next/server";
 import { classifyPath, safeNextPath } from "../route-access";
 import { proxy as middleware } from "../../../proxy";
 
-test("public routes: landing, demo, login, auth APIs, static assets", () => {
-  for (const p of ["/", "/demo", "/demo/", "/demo/anything", "/login", "/api/auth/login", "/api/auth/logout", "/_next/static/chunks/x.js", "/favicon.ico"]) {
+test("public routes: root (redirects), first-run setup, login, auth APIs, static assets", () => {
+  for (const p of ["/", "/setup/admin", "/setup/admin/", "/login", "/api/auth/setup", "/api/auth/login", "/api/auth/logout", "/_next/static/chunks/x.js", "/favicon.ico"]) {
     assert.equal(classifyPath(p), "public", p);
   }
 });
@@ -44,7 +44,7 @@ async function run(path: string, headers: Record<string, string> = {}) {
 
 test("middleware: public paths pass without a secret", async () => {
   process.env.SIGHTLINE_API_SECRET = "s3cret-test";
-  for (const p of ["/", "/demo", "/login"]) {
+  for (const p of ["/", "/setup/admin", "/login"]) {
     const res = await run(p);
     assert.equal(res.headers.get("x-middleware-next"), "1", p);
   }
@@ -82,7 +82,9 @@ test("middleware: secret unset → API 503, pages to login setup", async () => {
   const loc = new URL(res.headers.get("location") ?? "");
   assert.equal(loc.pathname, "/login");
   assert.equal(loc.searchParams.get("setup"), "1");
-  assert.equal((await run("/demo")).headers.get("x-middleware-next"), "1");
+  assert.equal((await run("/setup/admin")).headers.get("x-middleware-next"), "1");
+  // Removed marketing pages are public only so next.config can redirect them to /docs.
+  for (const p of ["/demo", "/pricing", "/product"]) assert.equal(classifyPath(p), "public", p);
 });
 
 test("safeNextPath only allows same-origin relative paths", () => {
@@ -96,8 +98,8 @@ test("safeNextPath only allows same-origin relative paths", () => {
 
 
 test("public product, docs and screenshot routes do not open neighbouring app routes", () => {
-  for (const p of ["/pricing", "/product", "/docs", "/docs/user/getting-started", "/screenshots/aws-overview.webp"]) assert.equal(classifyPath(p), "public", p);
-  for (const p of ["/docs-private", "/product/private", "/screenshots-private", "/api/docs", "/aws/reports"]) assert.notEqual(classifyPath(p), "public", p);
+  for (const p of ["/docs", "/docs/user/getting-started", "/screenshots/aws-overview.webp"]) assert.equal(classifyPath(p), "public", p);
+  for (const p of ["/docs-private", "/pricing/private", "/product/private", "/screenshots-private", "/api/docs", "/aws/reports", "/setup", "/setup/admin/x"]) assert.notEqual(classifyPath(p), "public", p);
 });
 
 test("API explorer and its bundled Swagger UI are public; nothing else under /vendor is", () => {

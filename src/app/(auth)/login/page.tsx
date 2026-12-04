@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { safeNextPath } from "@/lib/auth/route-access";
@@ -10,6 +9,16 @@ function LoginForm() {
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"));
   const setupRequired = params.get("setup") === "1";
+
+  // First run: until an admin account exists, the front door is "Set your admin password".
+  useEffect(() => {
+    fetch("/api/auth/setup", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { needsSetup?: boolean } | null) => {
+        if (d?.needsSetup) router.replace("/setup/admin");
+      })
+      .catch(() => undefined);
+  }, [router]);
 
   const [mode, setMode] = useState<"password" | "secret">("password");
   const [secret, setSecret] = useState("");
@@ -69,48 +78,40 @@ function LoginForm() {
   }
 
   return (
-    <main id="main">
-      <h1>Login</h1>
-      <p className="subtitle">
-        Sign in with your Sightline account, SSO, or the{" "}
-        <code>SIGHTLINE_API_SECRET</code> (local admin). APIs also accept{" "}
-        <code>Authorization: Bearer …</code> or{" "}
-        <code>x-sightline-secret</code>.
-      </p>
+    <section className="auth-card" aria-labelledby="login-title">
+      <h1 id="login-title">Sign in to Sightline</h1>
+      <p className="muted auth-sub">{challenge ? "Enter the code from your authenticator app." : "Use your Sightline account to continue."}</p>
 
       {setupRequired && (
-        <div className="card" role="status">
-          <strong>Auth not configured</strong>
-          <p className="fix">
-            Set <code>SIGHTLINE_API_SECRET</code> in your environment, restart
-            the app, then return here. Example:{" "}
-            <code>export SIGHTLINE_API_SECRET=$(openssl rand -hex 32)</code>
-          </p>
+        <div className="notice error" role="status">
+          Set <code>SIGHTLINE_API_SECRET</code> (it signs sessions) and restart Sightline, then reload this page.
         </div>
       )}
 
       {ssoError && (
-        <div className="card" role="alert">
+        <div className="notice error" role="alert">
           <strong>Sign-in failed:</strong> {ssoError === "not-authorised" ? "your account has no Sightline role. Ask an admin to add you." : ssoError.replace(/-/g, " ")}
         </div>
       )}
-      {sso?.enabled && (
-        <div className="card">
-          <a className="button primary" href={`/api/auth/oidc/login?next=${encodeURIComponent(next)}`}>
-            Sign in with {sso.provider ?? "SSO"}
-          </a>
+      {(sso?.enabled || saml?.enabled) && (
+        <div className="auth-sso">
+          {sso?.enabled && (
+            <a className="button primary auth-submit" href={`/api/auth/oidc/login?next=${encodeURIComponent(next)}`}>
+              Sign in with {sso.provider ?? "SSO"}
+            </a>
+          )}
+          {saml?.enabled && (
+            <a className="button primary auth-submit" href={`/api/auth/saml/login?next=${encodeURIComponent(next)}`}>
+              Sign in with {saml.label ?? "SAML SSO"}
+            </a>
+          )}
+          <div className="auth-divider" role="presentation">
+            or
+          </div>
         </div>
       )}
 
-      {saml?.enabled && (
-        <div className="card">
-          <a className="button primary" href={`/api/auth/saml/login?next=${encodeURIComponent(next)}`}>
-            Sign in with {saml.label ?? "SAML SSO"}
-          </a>
-        </div>
-      )}
-
-      <form className="card" onSubmit={(e) => void onSubmit(e)} aria-label={mode === "password" ? "Sign in with email and password" : "Sign in with the API secret"}>
+      <form onSubmit={(e) => void onSubmit(e)} aria-label={mode === "password" ? "Sign in with email and password" : "Sign in with the API secret"}>
         {challenge ? (
           <label className="field">
             <span>{useRecovery ? "Recovery code" : "Authenticator code"}</span>
@@ -121,7 +122,7 @@ function LoginForm() {
           <>
             <label className="field">
               <span>Email</span>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required disabled={setupRequired} />
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required disabled={setupRequired} autoFocus />
             </label>
             <label className="field">
               <span>Password</span>
@@ -142,31 +143,29 @@ function LoginForm() {
             />
           </label>
         )}
-        <div className="toolbar">
-          <button type="submit" disabled={busy || setupRequired}>
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-          <button type="button" className="link-button" onClick={() => { setMode(mode === "password" ? "secret" : "password"); setError(null); }}>
-            {mode === "password" ? "Use the API secret instead" : "Use email and password"}
-          </button>
-          <Link className="button" href="/">
-            Home
-          </Link>
-        </div>
+        {error && (
+          <div className="notice error" role="alert">
+            {error}
+          </div>
+        )}
+        <button type="submit" className="button primary auth-submit" disabled={busy || setupRequired}>
+          {busy ? "Signing in…" : challenge ? "Verify" : "Sign in"}
+        </button>
+        {!challenge && (
+          <div className="auth-links small">
+            <button type="button" className="link-button small" onClick={() => { setMode(mode === "password" ? "secret" : "password"); setError(null); }}>
+              {mode === "password" ? "Use the API secret instead" : "Use email and password"}
+            </button>
+          </div>
+        )}
       </form>
-
-      {error && (
-        <div className="card" role="alert">
-          <strong>Error:</strong> {error}
-        </div>
-      )}
-    </main>
+    </section>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<main><h1>Login</h1><p className="subtitle">Loading…</p></main>}>
+    <Suspense fallback={<section className="auth-card"><h1>Sign in to Sightline</h1><p className="muted">Loading…</p></section>}>
       <LoginForm />
     </Suspense>
   );

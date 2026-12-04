@@ -174,11 +174,31 @@ journey() {
   jget "$HTTP_BODY" status | grep -qx ok || die "$label health status"
   log "[$label] health ok ($(jget "$HTTP_BODY" version))"
 
-  curl -fsS -o /dev/null "$base/demo" || die "$label /demo"
   curl -fsS -o /dev/null "$base/docs/api/explorer" || die "$label /docs/api/explorer"
+  # 0. First run: / leads to "Set your admin password" while no admin exists.
+  local loc
+  loc=$(curl -sS -o /dev/null -w '%{redirect_url}' "$base/")
+  case "$loc" in */setup/admin) ;; *) die "$label / should redirect to /setup/admin on first run, got '$loc'" ;; esac
+  curl -fsS -o /dev/null "$base/setup/admin" || die "$label /setup/admin"
   curl -fsS "$base/api/v1/openapi.json" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['openapi']=='3.1.0'" || die "$label openapi"
 
-  # 1. First admin: sign in with the bootstrap secret (as a new operator would).
+  # 1. First admin: set the admin password on the first-run screen.
+  local pw="OssSmoke-Passw0rd!"
+  http POST "$base/api/auth/setup" -H 'content-type: application/json' \
+    -d "{\"email\":\"admin@sightline.test\",\"name\":\"OSS Smoke\",\"password\":\"$pw\",\"confirmPassword\":\"$pw\"}"
+  expect 200 "$label first-run admin setup"
+  local cookie
+  local cookie
+  cookie=$(cookie_from)
+  [ -n "$cookie" ] || die "$label first-run setup did not set a session cookie"
+  # Once an admin exists, first-run setup is closed.
+  http POST "$base/api/auth/setup" -H 'content-type: application/json' \
+    -d "{\"email\":\"intruder@sightline.test\",\"password\":\"Another-Long-Passw0rd!\"}"
+  expect 409 "$label first-run setup closed after the first admin"
+  loc=$(curl -sS -o /dev/null -w '%{redirect_url}' "$base/")
+  case "$loc" in */login) ;; *) die "$label / should redirect to /login once set up, got '$loc'" ;; esac
+
+  # 1b. The bootstrap secret still signs in (API and automation path).
   # A couple of retries: the liveness probe does not wait for Postgres.
   for _ in 1 2 3 4 5 6 7 8; do
     http POST "$base/api/auth/login" -H 'content-type: application/json' -d "{\"secret\":\"$secret\"}"
@@ -186,17 +206,10 @@ journey() {
     sleep 2
   done
   expect 200 "$label login (secret)"
-  local cookie
   cookie=$(cookie_from)
   [ -n "$cookie" ] || die "$label login did not set a session cookie"
 
-  # 2. Create a named admin and sign in as them.
-  local pw="OssSmoke-Passw0rd!"
-  http POST "$base/api/admin/users" -H "Cookie: $cookie" -H 'content-type: application/json' \
-    -d "{\"email\":\"admin@sightline.test\",\"name\":\"OSS Smoke\",\"role\":\"admin\",\"password\":\"$pw\",\"mustChangePassword\":false}"
-  expect 200 "$label create admin"
-  jget "$HTTP_BODY" user.email | grep -qx admin@sightline.test || die "$label admin email"
-
+  # 2. Sign in as the named admin created on the first-run screen.
   http POST "$base/api/auth/login" -H 'content-type: application/json' \
     -d "{\"email\":\"admin@sightline.test\",\"password\":\"$pw\"}"
   expect 200 "$label login (named admin)"

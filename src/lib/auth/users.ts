@@ -136,6 +136,52 @@ export async function createUser(raw: unknown, by: string, store: PlatformStore 
   );
 }
 
+/**
+ * First-run setup: create the first admin. Allowed only while no admin account
+ * exists (disabled admins count too). The check and the insert run inside one
+ * `updateDoc` of the users document, which is serialised in-process and, on
+ * Postgres, across app instances (advisory lock), so of several concurrent
+ * first-run requests exactly one succeeds.
+ */
+export async function firstRunStatus(store: PlatformStore = getPlatformStore()): Promise<{ needsSetup: boolean }> {
+  return { needsSetup: !(await listUsers(store)).some((u) => u.role === "admin") };
+}
+
+export class FirstRunClosedError extends UserConfigError {}
+
+export async function createFirstAdmin(raw: unknown, store: PlatformStore = getPlatformStore(), now = new Date()): Promise<PublicUser> {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const email = cleanEmail(r.email);
+  const password = checkPasswordPolicy(r.password, email);
+  if (r.confirmPassword !== undefined && r.confirmPassword !== password) throw new UserConfigError("The passwords don't match");
+  const passwordHash = await hashPassword(password);
+  return updateDoc<LocalUser[], PublicUser>(
+    KEY,
+    [],
+    (list) => {
+      if (list.some((u) => u.role === "admin")) throw new FirstRunClosedError("Setup is already complete. Sign in instead.");
+      if (list.some((u) => u.email === email)) throw new UserConfigError("A user with this email already exists");
+      if (list.length >= MAX_USERS) throw new UserConfigError(`At most ${MAX_USERS} local users`);
+      const u: LocalUser = {
+        id: randomBytes(8).toString("hex"),
+        email,
+        name: cleanName(r.name),
+        role: "admin",
+        passwordHash,
+        disabled: false,
+        sessionVersion: 1,
+        // The admin chose this password themselves.
+        mustChangePassword: false,
+        createdAt: now.toISOString(),
+        createdBy: "first-run",
+        updatedAt: now.toISOString(),
+      };
+      return { doc: [...list, u], result: publicUser(u) };
+    },
+    store
+  );
+}
+
 /** Admin edit: name, role, disabled, or a password reset. `self` blocks locking yourself out. */
 export async function updateUser(id: string, raw: unknown, opts: { selfSub?: string }, store: PlatformStore = getPlatformStore(), now = new Date()): Promise<PublicUser> {
   const r = (raw ?? {}) as Record<string, unknown>;

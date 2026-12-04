@@ -32,6 +32,8 @@ type Methods = Partial<Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", Requi
 /** Route pattern → required role per method. `[x]` segments match one path segment. */
 export const API_POLICY: Record<string, Methods> = {
   "/api/auth/login": { POST: "public" },
+  // First-run: creates the first admin only while none exists (atomic), then 409.
+  "/api/auth/setup": { GET: "public", POST: "public" },
   "/api/auth/mfa/verify": { POST: "public" },
   "/api/auth/logout": { POST: "public" },
   "/api/auth/oidc/login": { GET: "public" },
@@ -98,6 +100,8 @@ export const API_POLICY: Record<string, Methods> = {
   "/api/setup": { GET: "viewer" },
   "/api/setup/[module]": { GET: "viewer", PUT: "admin" },
   "/api/setup/[module]/external-id": { POST: "admin" },
+  "/api/setup/[module]/role-kit": { GET: "admin" },
+  "/api/setup/[module]/role-template": { GET: "admin" },
   "/api/setup/[module]/scan": { POST: "editor" },
   "/api/setup/[module]/test": { POST: "admin" },
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { classifyPath } from "@/lib/auth/route-access";
+import { classifyPath, isRemovedMarketingPath } from "@/lib/auth/route-access";
 import { isRole, requiredRole, roleAtLeast, type Role } from "@/lib/auth/rbac";
 import { SESSION_COOKIE, constantTimeEqualEdge, verifySessionToken } from "@/lib/auth/session";
 import { eeFeatureForPath } from "@/lib/licensing/features";
@@ -31,8 +31,9 @@ async function callerRole(request: NextRequest, secret: string): Promise<Role | 
 }
 
 /**
- * Default-deny gate. Only `/`, `/demo`, `/login`, the auth APIs and static
- * assets are public (see classifyPath). API routes still enforce auth in their
+ * Default-deny gate. Only `/` (which redirects), `/setup/admin` (first run),
+ * `/login`, the docs and API explorer, the auth APIs and static assets are
+ * public (see classifyPath). API routes still enforce auth in their
  * handlers too (defence in depth); here they get JSON 401/503, pages redirect
  * to /login.
  */
@@ -44,9 +45,16 @@ export async function proxy(request: NextRequest) {
   if (feature && !(await isFeatureEnabled(feature))) {
     if (pathname.startsWith("/api/")) return NextResponse.json(featureNotLicensedBody(feature), { status: 402 });
     const url = request.nextUrl.clone();
-    url.pathname = "/pricing";
+    url.pathname = "/app";
     url.search = "";
     url.searchParams.set("feature", feature);
+    return NextResponse.redirect(url);
+  }
+  // Removed marketing pages go to the docs (product/pricing live on the SignalCost website).
+  if (isRemovedMarketingPath(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/docs";
+    url.search = "";
     return NextResponse.redirect(url);
   }
   const access = classifyPath(pathname);

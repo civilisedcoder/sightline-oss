@@ -22,7 +22,7 @@ AWS: idle and wasted resources (EBS volumes and snapshots, Elastic IPs, NAT gate
 
 ## How do I try it without an AWS account?
 
-Run the [quickstart](quickstart.md) and open `/demo`. The [Floci](testing/floci.md) suite runs the scan engine end to end against a local AWS emulator with fake credentials.
+Run the [quickstart](quickstart.md), set your admin password on first load and sign in. The [Floci](testing/floci.md) suite runs the scan engine end to end against a local AWS emulator with fake credentials.
 
 ## How is it different from OpenCost, Infracost or Komiser?
 

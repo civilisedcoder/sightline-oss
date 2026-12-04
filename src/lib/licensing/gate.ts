@@ -60,6 +60,6 @@ export function featureNotLicensedBody(feature: EeFeature) {
   return {
     error: "Enterprise feature",
     feature,
-    detail: `${EE_CATALOG[feature].name} needs a Sightline Enterprise licence. Set SIGHTLINE_LICENSE_KEY, or see /pricing.`,
+    detail: `${EE_CATALOG[feature].name} needs a Sightline Enterprise licence. Set SIGHTLINE_LICENSE_KEY, or see LICENSING.md.`,
   };
 }

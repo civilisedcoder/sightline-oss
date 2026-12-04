@@ -93,6 +93,7 @@ export function RoleCreationBlock({
   onIssue,
   role,
   roleLabel,
+  showTerraformDetails = true,
 }: {
   hasExternalId: boolean;
   masked?: string;
@@ -100,6 +101,8 @@ export function RoleCreationBlock({
   onIssue: () => Promise<{ externalId: string; quickCreateUrl: string | null } | undefined>;
   role: { scannerPrincipalArn: string; templatePath: string; terraform: string };
   roleLabel: string;
+  /** The AWS wizard shows CloudFormation / Terraform / console tabs below instead. */
+  showTerraformDetails?: boolean;
 }) {
   const [fresh, setFresh] = useState<{ value: string; quickCreateUrl: string | null } | null>(null);
   return (
@@ -128,19 +131,25 @@ export function RoleCreationBlock({
       {fresh && (
         <div className="notice" role="status">
           <p className="small">
-            Your External ID (shown once; afterwards only the last 4 characters): <code className="mono" data-testid="external-id">{fresh.value}</code>{" "}
+            {showTerraformDetails ? "Your External ID (shown once; afterwards only the last 4 characters):" : "Your External ID (admins can see it again in the role options below):"} <code className="mono" data-testid="external-id">{fresh.value}</code>{" "}
             <button type="button" className="link-button small" onClick={() => void navigator.clipboard?.writeText(fresh.value)}>
               Copy
             </button>
           </p>
-          {fresh.quickCreateUrl ? (
+          {fresh.quickCreateUrl && showTerraformDetails ? (
             <a className="button primary small" href={fresh.quickCreateUrl} target="_blank" rel="noopener noreferrer">
               Launch the {roleLabel} CloudFormation stack (opens AWS console)
             </a>
           ) : (
             <p className="small muted">
-              One-click launch needs the template hosted over https. Meanwhile deploy <code className="mono">{role.templatePath}</code> with this External ID, or use
-              Terraform below.
+              {showTerraformDetails ? (
+                <>
+                  One-click launch needs the template hosted over https. Meanwhile deploy <code className="mono">{role.templatePath}</code> with this External ID, or use
+                  Terraform below.
+                </>
+              ) : (
+                <>Use one of the options below (CloudFormation, Terraform or the IAM console) with this External ID.</>
+              )}
             </p>
           )}
           <button type="button" className="link-button small" onClick={() => setFresh(null)}>
@@ -148,12 +157,14 @@ export function RoleCreationBlock({
           </button>
         </div>
       )}
-      <details className="wizard-details">
-        <summary>Terraform instead</summary>
-        <pre className="code-block" tabIndex={0} aria-label="Terraform snippet">
-          {role.terraform}
-        </pre>
-      </details>
+      {showTerraformDetails && (
+        <details className="wizard-details">
+          <summary>Terraform instead</summary>
+          <pre className="code-block" tabIndex={0} aria-label="Terraform snippet">
+            {role.terraform}
+          </pre>
+        </details>
+      )}
     </div>
   );
 }

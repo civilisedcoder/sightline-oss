@@ -54,7 +54,9 @@ export type AuditAction =
   | "user.deleted"
   | "user.password"
   | "config.api-keys"
-  | "ask.question";
+  | "ask.question"
+  | "auth.first-run"
+  | "setup.external-id-viewed";
 
 export interface AuditActor {
   sub: string;

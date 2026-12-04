@@ -6,6 +6,7 @@ import { AWS_SETUP_STEPS, SETUP_REGIONS, isValidAccountId, isValidOuId, isValidR
 import type { AwsSetupApi, AwsSetupStatus } from "./types";
 import { ProbeTable, RoleArnField, RoleCreationBlock, ScanPhases, WizardErrors, WizardSteps, splitList, useWizard } from "./wizardParts";
 import { CurSetupCard } from "./CurSetupCard";
+import { RoleOnboardingOptions } from "./RoleOnboardingOptions";
 
 const LABELS: Record<AwsSetupStep, string> = { role: "Read-only role", scope: "Regions & scope", test: "Permission test", scan: "First AWS scan" };
 const PHASES = ["Assuming the read-only role", "Scanning regions", "Checking idle and oversized resources", "Reading Cost Explorer", "Ranking AWS savings"];
@@ -20,6 +21,7 @@ export function AwsSetupWizard({ api, onFinished, onExit, demo = false }: { api:
   const [orgText, setOrgText] = useState({ include: "", exclude: "", ouIds: "" });
   const [phase, setPhase] = useState(-1);
   const [tested, setTested] = useState<{ ok: boolean; accountId?: string } | null>(null);
+  const [freshExternalId, setFreshExternalId] = useState<string | null>(null);
   const [w, headingRef] = useWizard(status?.state.step);
 
   useEffect(() => {
@@ -104,14 +106,17 @@ export function AwsSetupWizard({ api, onFinished, onExit, demo = false }: { api:
                 busy={busy}
                 role={status.role}
                 roleLabel="SightlineReadOnly"
+                showTerraformDetails={false}
                 onIssue={() =>
                   w.act("external id", async () => {
                     const r = await api.issueExternalId();
+                    setFreshExternalId(r.externalId);
                     await refresh();
                     return r;
                   })
                 }
               />
+              <RoleOnboardingOptions terraform={status.role.terraform} freshExternalId={freshExternalId} hasExternalId={s.hasExternalId} />
             </div>
             <RoleArnField
               id="aws-role-arn"
