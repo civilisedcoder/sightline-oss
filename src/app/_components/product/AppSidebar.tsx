@@ -9,6 +9,7 @@ import { IS_ENTERPRISE_BUILD } from "@/app/_components/plugins/EeSlot";
 import { Logo } from "./Logo";
 import { ModuleSwitcher } from "./ModuleSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
+import { shortEdition, useAbout } from "./about-client";
 
 /** Enterprise pages (see EE_CATALOG) are only linked from builds that include ee/. */
 const inThisBuild = (href: string) => IS_ENTERPRISE_BUILD || eeFeatureForPath(href) === null;
@@ -22,6 +23,7 @@ export function AppSidebar() {
   // show the Home nav there so the sidebar is never empty below the switcher.
   const section = mod ?? PLATFORM_SIDEBAR_NAV;
   const activeHref = activeNavHref(section, pathname);
+  const about = useAbout();
   const [me, setMe] = useState<{ role: string; email?: string; via?: string } | null>(null);
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -97,6 +99,16 @@ export function AppSidebar() {
           Log out
         </button>
         <ThemeToggle />
+        {about && (
+          <Link href="/about" className={pathname === "/about" ? "side-version active" : "side-version"} aria-current={pathname === "/about" ? "page" : undefined} title={`Sightline ${about.build.version}${about.build.commit ? ` (${about.build.commit})` : ""}, ${about.edition.label}`}>
+            <span className="mono">v{about.build.version}</span> · {shortEdition(about)}
+            {about.update.updateAvailable && about.update.latest && (
+              <span className="update-badge" aria-label={`Update available: ${about.update.latest.version}`}>
+                {about.update.latest.version} available
+              </span>
+            )}
+          </Link>
+        )}
       </div>
     </aside>
   );

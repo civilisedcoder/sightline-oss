@@ -10,6 +10,7 @@ const TABS = [
   ["/admin/notifications", "Notifications"],
   ["/admin/integrations", "Jira"],
   ["/admin/schedule", "Schedule"],
+  ["/admin/pricing", "Pricing data"],
   ["/admin/audit", "Audit log"],
 ] as const;
 

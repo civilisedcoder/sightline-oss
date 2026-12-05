@@ -2,7 +2,7 @@
  * Dedupe, reconcile and summarise AiSpendRecords (pure).
  */
 import { round2 } from "@/lib/scan-engine/cost-opportunity";
-import { BEDROCK_PRICES, estimateTokenCost, normaliseModelName, type PriceTable } from "./pricing";
+import { bedrockPrices, estimateTokenCost, normaliseModelName, type PriceTable } from "./pricing";
 import { forecastSpend } from "./scenarios";
 import type {
   AiAttributionSummary,
@@ -208,7 +208,7 @@ export function deriveUsage(records: AiSpendRecord[], windowDays: number): Model
   });
 }
 
-export function withEstimate(r: Omit<AiSpendRecord, "dedupeKey" | "estimatedCost">, t: PriceTable = BEDROCK_PRICES): AiSpendRecord {
+export function withEstimate(r: Omit<AiSpendRecord, "dedupeKey" | "estimatedCost">, t: PriceTable = bedrockPrices()): AiSpendRecord {
   const est =
     r.inputTokens !== undefined || r.outputTokens !== undefined
       ? estimateTokenCost(r.model, r.region, r.inputTokens ?? 0, r.outputTokens ?? 0, t)

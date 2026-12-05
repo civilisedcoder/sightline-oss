@@ -153,6 +153,32 @@ Verified against runtime source, scripts, the Terraform provider and the operato
 | `SIGHTLINE_GITHUB_TOKEN` | CI fallback for github-token input; prefer the runner-provided token with minimal PR-comment access. |
 | `SIGHTLINE_PR_NUMBER` | CI optional PR number override (same as --pr-number); otherwise event context. |
 
+## Price data, release check and version
+
+See [Pricing data](pricing-data.md) and [Upgrading Sightline](upgrading.md).
+
+| Variable | Meaning and default |
+|---|---|
+| `SIGHTLINE_PRICING_SYNC` | `on` (default): the app refreshes AWS Price List and LLM list prices by itself, weekly. `external`: only the CLI (`npm run pricing:sync`), the signed cron endpoint (`job=pricing`) or **Admin → Pricing data → Sync now**. `off`: bundled prices only (air-gapped). |
+| `SIGHTLINE_PRICING_SYNC_CRON` | 5-field cron in UTC (for example `17 3 * * 0`) instead of the interval. Invalid values fall back to the interval with a warning on the Pricing data page. |
+| `SIGHTLINE_PRICING_SYNC_INTERVAL_HOURS` | Hours between syncs; default 168 (weekly), 1-2160. A failed sync is retried after 6 hours. |
+| `SIGHTLINE_PRICING_REGIONS` | Comma-separated regions to sync exactly. Default: the bundled regions plus `AWS_REGION` and `SIGHTLINE_REGIONS` (max 20). |
+| `SIGHTLINE_PRICING_BEDROCK_REGIONS` | Regions for Bedrock token prices. Default: `us-east-1`, `us-west-2`, `eu-west-1` plus the regions above. |
+| `SIGHTLINE_PRICING_AWS_BASE_URL` | Mirror of `https://pricing.us-east-1.amazonaws.com` serving the same `/offers/v1.0/aws/...` paths. `https` only (`http` for localhost). |
+| `SIGHTLINE_PRICING_FEED_URL` | URL of the signed Sightline LLM price feed, or `off`. Default: the feed published in the Community repository. Verified against the built-in Ed25519 public key wherever it comes from. |
+| `SIGHTLINE_PRICING_MAX_CHANGED_PCT` | Guard: reject a source when more than this share of its prices moved by more than the threshold below; default 20. |
+| `SIGHTLINE_PRICING_CHANGE_THRESHOLD_PCT` | Guard: what counts as a large move; default 25 (%). Any change over 10x is always rejected. |
+| `SIGHTLINE_PRICING_MAX_MISSING_PCT` | Guard: reject a source missing more than this share of known prices; default 20. Prices the bundled tables have are always required. |
+| `SIGHTLINE_UPDATE_CHECK` | `off` disables the weekly release check. Default on; it sends no identifiers. |
+| `SIGHTLINE_UPDATE_URL` | Release source. Community default: the GitHub releases API of the public repository. Enterprise: the signed release feed URL from your welcome pack (a documented placeholder until set). A GitHub `releases/latest` API URL is read as GitHub; anything else must be a signed manifest. |
+| `SIGHTLINE_UPDATE_CHECK_INTERVAL_HOURS` | Hours between release checks; default 168. A failed check is retried after 24 hours. |
+| `SIGHTLINE_BACKGROUND_JOBS` | `off` stops the in-process scheduler that runs the price sync and release check (first tick 90 seconds after start, then every 10 minutes). The cron endpoint still works. |
+| `SIGHTLINE_BUILD_SHA` | Git commit shown on the About page and in `/api/v1/version`. Docker build argument (CI and `scripts/upgrade.sh --source` set it); also read at runtime. |
+| `SIGHTLINE_BUILD_DATE` | Build time (ISO 8601) shown with the commit. Docker build argument; defaults to the time of `next build`. |
+| `SIGHTLINE_BAKED_BUILD_SHA` | Set by `next.config.ts` at build time from `SIGHTLINE_BUILD_SHA` or `git rev-parse`; not an operator setting. |
+| `SIGHTLINE_BAKED_BUILD_DATE` | Set by `next.config.ts` at build time; not an operator setting. |
+| `NODE_USE_ENV_PROXY` | Standard Node setting: `1` makes outbound requests (price sync, release check) honour `HTTPS_PROXY` / `NO_PROXY`. |
+
 ## Local tests only
 
 | Variable | Meaning and default |

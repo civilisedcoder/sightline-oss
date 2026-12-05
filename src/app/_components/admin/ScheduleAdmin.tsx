@@ -18,7 +18,7 @@ export function ScheduleAdmin() {
     <section className="panel">
       <h2 className="panel-title">Scheduled scans and alerts</h2>
       <p className="muted small">
-        Jobs: <code>scan</code> (AWS scan), <code>alerts</code> (anomalies, budgets and new high-value opportunities → routing rules), <code>digest</code> (weekly digest on its configured day) and <code>all</code>. They run when <code>POST /api/cron/run?job=…</code> receives a token signed with <code>SIGHTLINE_CRON_SECRET</code>: from the in-account EventBridge Scheduler stack (<code>deploy/in-account/scheduler</code>) or your own cron with <code>node scripts/cron-token.mjs</code>.
+        Jobs: <code>scan</code> (AWS scan), <code>alerts</code> (anomalies, budgets and new high-value opportunities → routing rules), <code>digest</code> (weekly digest on its configured day), <code>pricing</code> (refresh AWS and LLM list prices; see <a href="/admin/pricing">Pricing data</a>), <code>updates</code> (check for a newer release) and <code>all</code> (scan, alerts, digest, IaC). They run when <code>POST /api/cron/run?job=…</code> receives a token signed with <code>SIGHTLINE_CRON_SECRET</code>: from the in-account EventBridge Scheduler stack (<code>deploy/in-account/scheduler</code>) or your own cron with <code>node scripts/cron-token.mjs</code>.
       </p>
       {error && <div className="notice error">{error}</div>}
       {s && (

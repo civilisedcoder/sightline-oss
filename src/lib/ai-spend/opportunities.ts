@@ -4,7 +4,7 @@
  * where BOTH models have verified list prices.
  */
 import { round2, type CostOpportunity } from "@/lib/scan-engine/cost-opportunity";
-import { BEDROCK_PRICES, cheaperSameFamily, type PriceTable } from "./pricing";
+import { bedrockPrices, cheaperSameFamily, type PriceTable } from "./pricing";
 import { modelSwapScenario } from "./scenarios";
 import type { AiSpendRecord, ModelUsage } from "./types";
 
@@ -15,7 +15,7 @@ export const MIN_MONTHLY_SAVING = 5;
 export function emitAiSpendOpportunities(
   usage: ModelUsage[],
   opts: { currency: string; lookbackDays: number; records?: AiSpendRecord[]; accountNames?: Map<string, string> },
-  t: PriceTable = BEDROCK_PRICES
+  t: PriceTable = bedrockPrices()
 ): CostOpportunity[] {
   const out: CostOpportunity[] = [];
   for (const u of usage) {

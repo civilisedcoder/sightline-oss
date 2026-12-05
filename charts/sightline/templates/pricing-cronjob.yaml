@@ -1,0 +1,57 @@
+{{- if .Values.pricingSync.cronJob.enabled }}
+# Triggers the list-price sync through the app's signed cron endpoint
+# (POST /api/cron/run?job=pricing). The job itself runs inside the app; this
+# pod only mints a one-use token with SIGHTLINE_CRON_SECRET and calls it.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "sightline.fullname" . }}-pricing-sync
+  labels:
+    {{- include "sightline.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pricing-sync
+spec:
+  schedule: {{ .Values.pricingSync.cronJob.schedule | quote }}
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            {{- include "sightline.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: pricing-sync
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          {{- with .Values.image.pullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          containers:
+            - name: pricing-sync
+              image: {{ include "sightline.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              securityContext:
+                {{- toYaml .Values.securityContext | nindent 16 }}
+              command: ["node", "scripts/cron-run.mjs", "pricing"]
+              env:
+                - name: SIGHTLINE_URL
+                  value: http://{{ include "sightline.fullname" . }}:{{ .Values.service.port }}
+                - name: SIGHTLINE_CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ include "sightline.secretName" . }}
+                      key: cron-secret
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+{{- end }}

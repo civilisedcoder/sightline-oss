@@ -141,6 +141,15 @@ curl --fail-with-body -X GET "$SIGHTLINE_HOST/api/v1/me" \
   -H "Authorization: Bearer $SIGHTLINE_API_KEY"
 ```
 
+### GET /api/v1/version
+
+The running Sightline version (package version, git commit and build date when the image recorded them), edition (community or enterprise) and licence, whether a newer release is published for this edition (from the cached weekly update check; never sends anything about this install), and the list-price version calculations use (a synced AWS Price List version or the prices bundled with this build). Any valid key. Scope: `any valid key`. Success: 200.
+
+```sh
+curl --fail-with-body -X GET "$SIGHTLINE_HOST/api/v1/version" \
+  -H "Authorization: Bearer $SIGHTLINE_API_KEY"
+```
+
 ### POST /api/v1/filters/validate
 
 Validate a Sightline filter expression sent as JSON (VQL-compatible: costs.provider / account_id / service / region / resource_id / usage_type, tags.<key> or tags.name + tags.value, ai.model / developer / team / app / source, vtags['<id>']; =, !=, IN, NOT IN, LIKE, NOT LIKE, IS [NOT] NULL, AND, OR, NOT, parentheses). Body {"filter": "..."}. 200 returns the canonical form; 400 returns error, position, line and column. Any valid key; reads nothing. The same expressions are accepted as report `filter`, budget scope {kind: "filter", expression}, virtual tag rule `filter`, and the cost explorer `filter=` query parameter. See docs/filter-language.md. Scope: `any valid key`. Success: 200.
@@ -836,6 +845,11 @@ These UI/internal routes are listed for completeness from the RBAC table, not pr
 | `/api/auth/saml/acs` (Enterprise) | POST: public |
 | `/api/auth/saml/metadata` (Enterprise) | GET: public |
 | `/api/auth/me` | GET: viewer |
+| `/api/about` | GET: viewer |
+| `/api/admin/updates/check` | POST: admin |
+| `/api/admin/pricing` | GET: admin |
+| `/api/admin/pricing/sync` | POST: admin |
+| `/api/admin/pricing/restore` | POST: admin |
 | `/api/cron/run` | POST: cron |
 | `/api/health` | GET: public |
 | `/api/admin/api-keys` | GET: admin; POST: admin |

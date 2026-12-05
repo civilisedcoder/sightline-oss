@@ -102,4 +102,6 @@ export interface PlanCostReport {
   regions: string[];
   terraformVersion?: string;
   warnings: string[];
+  /** Which list prices produced this estimate (synced book version or the bundled tables). */
+  pricing?: import("@/lib/pricing/types").PricingStamp;
 }

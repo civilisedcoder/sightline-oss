@@ -15,7 +15,13 @@
  *   CloudWatch Logs storage  <region>-TimedStorage-ByteHrs     us-east-1 $0.03, eu-west-2 $0.0315 per GB-month (checked 29 Oct 2026)
  * Instance-hour prices (RDS classes, EC2 node types, Fargate) are NOT tabled,
  * so savings that depend on them are reported as unknown.
+ *
+ * Bundled baseline: servicePrices() reads through the price layer, so values
+ * from the weekly AWS Price List sync win where they exist.
  */
+import { priceOf } from "@/lib/pricing/active";
+import { K } from "@/lib/pricing/keys";
+
 export const HOURS_PER_MONTH = 730;
 
 export interface RegionServicePrices {
@@ -50,8 +56,24 @@ export const VERIFIED_SERVICE_PRICES_USD: Record<string, RegionServicePrices> = 
   },
 };
 
+const SCALAR_FIELDS = ["eksClusterPerHour", "eksExtendedSupportExtraPerHour", "albPerHour", "rdsSnapshotPerGBMonth", "logsStoragePerGBMonth"] as const;
+
+/** Service prices for a region (synced, else bundled); undefined unless every field is priced. */
 export function servicePrices(region: string): RegionServicePrices | undefined {
-  return VERIFIED_SERVICE_PRICES_USD[region];
+  const p = (f: string) => priceOf(K.svc(region, f));
+  const out: Record<string, unknown> = {};
+  for (const f of SCALAR_FIELDS) {
+    const v = p(f);
+    if (v === undefined) return undefined;
+    out[f] = v;
+  }
+  for (const f of ["rdsStoragePerGBMonth", "rdsMultiAzStoragePerGBMonth"] as const) {
+    const gp2 = p(`${f}.gp2`);
+    const gp3 = p(`${f}.gp3`);
+    if (gp2 === undefined || gp3 === undefined) return undefined;
+    out[f] = { gp2, gp3 };
+  }
+  return out as unknown as RegionServicePrices;
 }
 
 export function monthly(perHour: number): number {

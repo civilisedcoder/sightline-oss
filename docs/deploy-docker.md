@@ -56,5 +56,8 @@ The image is a multi-stage Next.js standalone build, runs as `node` (uid 1000), 
 - Terminate TLS in front of the container and set `SIGHTLINE_PUBLIC_URL` to the public origin (no trailing slash).
 - For scans, prefer an instance or task role. On a laptop, uncomment the `~/.aws` volume and `AWS_PROFILE` in `docker-compose.yml` and use a **read-only** profile. See [Connecting AWS](connect-setup.md).
 - Cost Explorer API requests cost $0.01 each once you point Sightline at a real account. Athena queries are billed by AWS. A scan makes a small, bounded number of them.
+- Outbound HTTPS: the weekly list-price refresh reaches `pricing.us-east-1.amazonaws.com` and `raw.githubusercontent.com`, and the release check reaches `api.github.com` ([Pricing data](pricing-data.md)). Set `SIGHTLINE_PRICING_SYNC=off` and `SIGHTLINE_UPDATE_CHECK=off` for an air-gapped host.
+
+**Upgrading:** `./scripts/upgrade.sh <version>` backs up Postgres, pins the new image and restarts. See [Upgrading Sightline](upgrading.md) for source builds, rollback and moving to Enterprise.
 
 Kubernetes (Helm chart or plain manifests): [Deploy on Kubernetes](deploy-kubernetes.md). Environment reference: [configuration](configuration.md).

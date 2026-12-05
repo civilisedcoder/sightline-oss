@@ -29,6 +29,7 @@ serviceAccount:
 #   session-secret        SIGHTLINE_SESSION_SECRET (optional)
 #   postgres-password     used when postgresql.enabled (required then)
 #   database-url          used instead of the bundled Postgres (optional)
+#   cron-secret           SIGHTLINE_CRON_SECRET (only for pricingSync.cronJob)
 # Prefer this in any real deployment so keys survive helm upgrades.
 existingSecret: ""
 
@@ -40,6 +41,8 @@ secrets:
   encryptionKey: ""
   sessionSecret: ""
   postgresPassword: ""
+  # Only for pricingSync.cronJob (SIGHTLINE_CRON_SECRET).
+  cronSecret: ""
 
 # Bundled Postgres for a quick start. Set enabled=false and externalDatabase.url
 # (or a database-url key on the secret) to use a database you already run.
@@ -93,6 +96,31 @@ ingress:
 publicUrl: ""
 currency: USD
 awsRegion: us-east-1
+
+# List prices: Sightline refreshes AWS (public AWS Price List, no credentials)
+# and LLM API prices weekly by itself. See docs/pricing-data.md.
+pricingSync:
+  # on: weekly in the app (and "Sync now"); external: only the CronJob below,
+  # the CLI or "Sync now"; off: bundled prices only (air-gapped clusters).
+  mode: "on"
+  # 5-field cron in UTC (e.g. "17 3 * * 0"); empty = every 168 hours.
+  schedule: ""
+  # Mirror of https://pricing.us-east-1.amazonaws.com (same paths), for restricted egress.
+  awsBaseUrl: ""
+  # Signed LLM price feed URL; "off" disables it. Empty = the default feed.
+  feedUrl: ""
+  # Optional Kubernetes CronJob that triggers the sync through the signed cron
+  # endpoint (use with mode: external). Needs a cron-secret key on the Secret
+  # (secrets.cronSecret, or existingSecret), 32+ random characters.
+  cronJob:
+    enabled: false
+    schedule: "17 3 * * 0"
+
+# Release check: Community checks the public GitHub releases, Enterprise the
+# signed release feed at url. Nothing about the install is sent. See docs/upgrading.md.
+updateCheck:
+  enabled: true
+  url: ""
 
 # Local emulator testing only (Floci). Leave empty in any real AWS deployment.
 # See docs/testing/floci.md and scripts/e2e/oss-smoke.sh.

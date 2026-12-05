@@ -64,7 +64,7 @@ End-to-end against a local Floci emulator (Docker, Compose, kind): `./scripts/e2
 
 - Keep each pull request to one change, with tests that cover it.
 - Update the docs (`docs/`, `README.md`) when behaviour or configuration changes. `docs/configuration.md` must list every `SIGHTLINE_*` variable the code reads; a test checks it.
-- Add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) for user-facing changes.
+- Add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) for user-facing changes. If operators must do anything by hand when upgrading (a new required setting, a renamed variable, a chart value change), add it under **Upgrading** in that section too.
 - CI (typecheck, lint, boundary check, generated-docs check, build, core tests, container smoke test, provider tests, CodeQL and DCO) must pass.
 - New to the code? Issues labelled [good first issue](https://github.com/civilisedcoder/sightline-oss/labels/good%20first%20issue) are scoped for a first contribution; comment to claim one.
 - A maintainer reviews and squash-merges.

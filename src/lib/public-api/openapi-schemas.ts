@@ -62,6 +62,29 @@ export const SCHEMAS: Record<string, Schema> = {
     { id: str(), name: str(), prefix: str("First characters of the key, safe to log."), scopes: arr({ type: "string", enum: [...API_SCOPES] }), expiresAt: dateTime },
     ["id", "name", "prefix", "scopes"]
   ),
+  VersionInfo: obj(
+    {
+      version: str("Sightline version (semver), from the build.", { examples: ["0.1.0"] }),
+      commit: nullable(str("Short git commit of the build, when recorded.")),
+      buildDate: nullable(dateTime),
+      edition: { type: "string", enum: ["community", "enterprise"], description: "Edition in effect: enterprise only with a valid licence." },
+      build: { type: "string", enum: ["community", "enterprise"], description: "Code in this build (Enterprise builds include ee/)." },
+      licence: str("AGPL-3.0-only, or Sightline Enterprise licence."),
+      licenceExpiresAt: nullable(dateTime),
+      updateAvailable: bool("A newer release is published for this edition (cached weekly check)."),
+      latestVersion: nullable(str("Latest published version for this edition, when known.")),
+      pricing: obj(
+        {
+          version: str("Synced price version, or bundled-<date>."),
+          source: { type: "string", enum: ["synced", "bundled"] },
+          asOf: day,
+        },
+        ["version", "source", "asOf"],
+        "List prices calculations use right now."
+      ),
+    },
+    ["version", "commit", "buildDate", "edition", "build", "licence", "licenceExpiresAt", "updateAvailable", "latestVersion", "pricing"]
+  ),
   FilterInput: obj({ filter: str("Sightline filter expression.", { maxLength: 4000 }) }, ["filter"]),
   FilterValidation: obj(
     {
@@ -222,6 +245,7 @@ const crud = (root: string, one: string, many: string, schema: string, input: st
 /** Typed request/response bodies by `<method> <path>`. Operations not listed (Enterprise ones) document a generic object. */
 export const OP_SCHEMAS: Record<string, OpSchema> = {
   "get /api/v1/me": { response: envelope("key", ref("ApiKeyInfo")) },
+  "get /api/v1/version": { response: envelope("version", ref("VersionInfo")) },
   "get /api/v1/filters/validate": { response: ref("FilterValidation") },
   "post /api/v1/filters/validate": { request: "FilterInput", response: ref("FilterValidation") },
   "get /api/v1/scans/latest": { response: obj({ scan: nullable(ref("ScanSummary")) }, ["scan"]) },
@@ -244,7 +268,7 @@ export const OP_SCHEMAS: Record<string, OpSchema> = {
 
 /** Tag (group) for each path, in display order. */
 export const TAGS: { name: string; description: string; roots: string[] }[] = [
-  { name: "Account", description: "The calling API key.", roots: ["me"] },
+  { name: "Account", description: "The calling API key and the running Sightline version.", roots: ["me", "version"] },
   { name: "Scans and savings", description: "Latest scan summary and ranked savings opportunities.", roots: ["scans", "opportunities"] },
   { name: "Filters", description: "Validate Sightline filter expressions before saving them.", roots: ["filters"] },
   { name: "Reports", description: "Saved cost explorer reports.", roots: ["reports"] },

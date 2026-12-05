@@ -4,8 +4,8 @@
  * (src/lib/billing), or says plainly why it can't. No guessing: an unknown
  * value, region, class or engine is "not priced", never estimated.
  */
-import { ebsGbMonthPrice, ec2HourlyPrice, GP3_INCLUDED, GP3_PERFORMANCE_USD } from "@/lib/billing/ec2-prices";
-import { EBS_PIOPS_USD, NAT_GATEWAY_USD, RDS_PRICED_ENGINES, RDS_STORAGE_EXTRAS_USD, rdsGp3Baseline, rdsHourlyPrice, tieredIopsMonthly } from "@/lib/billing/plan-cost-prices";
+import { ebsGbMonthPrice, ec2HourlyPrice, GP3_INCLUDED, gp3PerformancePrice } from "@/lib/billing/ec2-prices";
+import { ebsPiopsTiers, natGatewayPrice, RDS_PRICED_ENGINES, rdsGp3Baseline, rdsHourlyPrice, rdsStorageExtras, tieredIopsMonthly } from "@/lib/billing/plan-cost-prices";
 import { HOURS_PER_MONTH, servicePrices } from "@/lib/billing/service-prices";
 import type { StateView } from "./state";
 import type { CostComponent, PriceConfidence, PriceOutcome } from "./types";
@@ -46,14 +46,14 @@ export function ebsComponents(region: string, v: EbsSpec, label: string): CostCo
   if (gb === undefined) return `no verified EBS ${v.type} price in ${region}`;
   const out: CostComponent[] = [{ label: `${label}: ${v.type} storage ${v.sizeGb} GB`, monthlyUsd: v.sizeGb * gb }];
   if (v.type === "gp3") {
-    const perf = GP3_PERFORMANCE_USD[region];
+    const perf = gp3PerformancePrice(region);
     const extraIops = Math.max(0, (v.iops ?? GP3_INCLUDED.iops) - GP3_INCLUDED.iops);
     const extraTp = Math.max(0, (v.throughput ?? GP3_INCLUDED.throughputMiBps) - GP3_INCLUDED.throughputMiBps);
     if ((extraIops || extraTp) && !perf) return `no verified gp3 performance price in ${region}`;
     if (perf && extraIops) out.push({ label: `${label}: gp3 IOPS above 3,000 (${extraIops.toLocaleString("en-GB")} extra)`, monthlyUsd: extraIops * perf.perIopsMonth });
     if (perf && extraTp) out.push({ label: `${label}: gp3 throughput above 125 MiB/s (${extraTp} MiB/s extra)`, monthlyUsd: extraTp * perf.perMiBpsMonth });
   } else if (v.type === "io1" || v.type === "io2") {
-    const tiers = EBS_PIOPS_USD[region]?.[v.type];
+    const tiers = ebsPiopsTiers(region, v.type);
     if (!tiers) return `no verified ${v.type} IOPS price in ${region}`;
     if (v.iops === undefined) return `${v.type} IOPS is not known`;
     out.push({ label: `${label}: ${v.type} provisioned IOPS (${v.iops})`, monthlyUsd: tieredIopsMonthly(v.iops, tiers) });
@@ -152,7 +152,7 @@ export const priceDbInstance: Pricer = (s, region) => {
     caveats.push(`\`storage_type\` not set: assumed ${stype}, the RDS API default`);
   }
   const svc = servicePrices(region);
-  const extras = RDS_STORAGE_EXTRAS_USD[region]?.[multiAz ? "multi" : "single"];
+  const extras = rdsStorageExtras(region, multiAz);
   const storageGap = (reason: string) => {
     caveats.push(`storage not priced: ${reason}`);
     confidence = "medium";
@@ -186,7 +186,7 @@ export const priceNatGateway: Pricer = (s, region) => {
   if (!region) return noRegion();
   const mode = s.str("availability_mode");
   if (mode && mode !== "zonal") return { kind: "unpriced", reason: `${mode} NAT gateways are not priced` };
-  const p = NAT_GATEWAY_USD[region];
+  const p = natGatewayPrice(region);
   if (!p) return { kind: "unpriced", reason: `no verified NAT gateway price in ${region}` };
   return priced([{ label: `NAT gateway (${hoursLabel})`, monthlyUsd: p.perHour * HOURS_PER_MONTH }], "high", [
     `Data processed is extra and usage-based: $${p.perGbProcessed}/GB in ${region} (not included)`,

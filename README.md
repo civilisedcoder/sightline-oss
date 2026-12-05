@@ -37,7 +37,9 @@ git clone https://github.com/civilisedcoder/sightline-oss.git sightline && cd si
 ./scripts/quickstart.sh
 ```
 
-Open **http://localhost:3000/demo** (no sign-in, no AWS calls). When you are ready, sign in at `/login` with the generated admin secret and connect an account with the [read-only role](deploy/customer-role/sightline-read-only-role.yaml). Full walkthrough: [docs/quickstart.md](docs/quickstart.md). [Docker](docs/deploy-docker.md) · [Kubernetes (Helm)](docs/deploy-kubernetes.md).
+Open **http://localhost:3000/demo** (no sign-in, no AWS calls). When you are ready, sign in at `/login` with the generated admin secret and connect an account with the [read-only role](deploy/customer-role/sightline-read-only-role.yaml). Full walkthrough: [docs/quickstart.md](docs/quickstart.md). [Docker](docs/deploy-docker.md) · [Kubernetes (Helm)](docs/deploy-kubernetes.md) · [Upgrading](docs/upgrading.md).
+
+Sightline shows its version and edition in the sidebar and tells admins when a new release is out (a plain weekly check of GitHub releases; nothing about your install is sent). List prices refresh weekly from the public AWS Price List without waiting for a release: [Pricing data](docs/pricing-data.md).
 
 <details>
 <summary>Single container, or no Docker</summary>

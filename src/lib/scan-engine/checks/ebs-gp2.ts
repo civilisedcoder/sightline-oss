@@ -12,7 +12,7 @@
 import { EC2Client, DescribeVolumesCommand, type Volume } from "@aws-sdk/client-ec2";
 import type { Check, Finding } from "../types";
 import { clientOpts } from "../aws-client";
-import { ebsGbMonthPrice, GP3_INCLUDED, GP3_PERFORMANCE_USD } from "@/lib/billing/ec2-prices";
+import { ebsGbMonthPrice, GP3_INCLUDED, gp3PerformancePrice } from "@/lib/billing/ec2-prices";
 import { guardedRun, tagListToRecord } from "./_helpers";
 import { awsConfig } from "@/lib/aws/endpoint";
 
@@ -42,7 +42,7 @@ export function gp3PlanFor(sizeGiB: number): Gp3Plan {
 export function gp2ToGp3Monthly(region: string, sizeGiB: number): { gp2: number; gp3: number; plan: Gp3Plan } | null {
   const g2 = ebsGbMonthPrice(region, "gp2");
   const g3 = ebsGbMonthPrice(region, "gp3");
-  const perf = GP3_PERFORMANCE_USD[region];
+  const perf = gp3PerformancePrice(region);
   const plan = gp3PlanFor(sizeGiB);
   if (g2 === undefined || g3 === undefined || !perf) return null;
   const gp3 = sizeGiB * g3 + plan.extraIops * perf.perIopsMonth + plan.extraThroughputMiBps * perf.perMiBpsMonth;
@@ -102,7 +102,7 @@ export function findingsForGp2Volumes(volumes: Volume[], region: string, account
         effort: "minutes",
         lookbackDays: 0,
         basis: m
-          ? `gp2 ${size} GiB × $${ebsGbMonthPrice(region, "gp2")}/GB-mo − (gp3 ${size} GiB × $${ebsGbMonthPrice(region, "gp3")}/GB-mo + ${plan.extraIops} extra IOPS × $${GP3_PERFORMANCE_USD[region]!.perIopsMonth} + ${plan.extraThroughputMiBps} extra MiB/s × $${GP3_PERFORMANCE_USD[region]!.perMiBpsMonth}), ${region} list prices.`
+          ? `gp2 ${size} GiB × $${ebsGbMonthPrice(region, "gp2")}/GB-mo − (gp3 ${size} GiB × $${ebsGbMonthPrice(region, "gp3")}/GB-mo + ${plan.extraIops} extra IOPS × $${gp3PerformancePrice(region)!.perIopsMonth} + ${plan.extraThroughputMiBps} extra MiB/s × $${gp3PerformancePrice(region)!.perMiBpsMonth}), ${region} list prices.`
           : `Saving unknown: no verified EBS gp2/gp3 price for ${region}.`,
       },
     });

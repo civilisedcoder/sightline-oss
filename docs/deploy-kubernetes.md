@@ -61,6 +61,9 @@ Then open http://127.0.0.1:3000: the first time it shows **Set your admin passwo
 | `serviceAccount.annotations` | For **EKS IRSA**, set `eks.amazonaws.com/role-arn` to the read-only *task* role that Sightline itself runs as (the principal that will call `sts:AssumeRole` into the customer role, or that is scanned in-account). |
 | `replicaCount` | Leave at `1`. The app holds an in-process scan lock and a writable `/app/.data` volume. |
 | `awsEndpoint` | Leave empty except for [local emulator tests](testing/floci.md). |
+| `pricingSync.mode` / `.schedule` / `.awsBaseUrl` / `.feedUrl` | Weekly list-price refresh (`on`, `external` or `off`), cron, Price List mirror, LLM price feed. See [Pricing data](pricing-data.md). |
+| `pricingSync.cronJob.enabled` | A CronJob that triggers the price sync through the signed cron endpoint (needs a `cron-secret` key on the Secret); use with `pricingSync.mode: external`. |
+| `updateCheck.enabled` / `.url` | Weekly release check (Community: GitHub releases; Enterprise: the signed release feed URL). |
 
 Full list: [`charts/sightline/values.yaml`](../charts/sightline/values.yaml).
 
@@ -91,8 +94,10 @@ Cost Explorer API requests cost **$0.01 each** and Athena queries are billed by 
 
 ## Upgrades and uninstall
 
+Back up first, then upgrade to a pinned chart version. Full steps, rollback and moving to Enterprise: [Upgrading Sightline](upgrading.md).
+
 ```sh
-helm upgrade sightline oci://ghcr.io/civilisedcoder/charts/sightline -n sightline --set existingSecret=sightline
+helm upgrade sightline oci://ghcr.io/civilisedcoder/charts/sightline --version <version> -n sightline --reuse-values
 helm uninstall sightline -n sightline
 # PVCs for the app and bundled Postgres are kept until you delete them.
 ```

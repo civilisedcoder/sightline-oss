@@ -30,6 +30,10 @@ import type { EePlugin } from "@/lib/plugins/contract";
 import { syncAllImportMetrics } from "@/lib/unit-costs/sync";
 import type { EeFeature } from "@/lib/licensing/features";
 import { enabledFeatures } from "@/lib/licensing/gate";
+import { pricingConfig } from "@/lib/pricing/config";
+import { runPricingSync } from "@/lib/pricing/sync";
+import { runUpdateCheck, updateConfig } from "@/lib/updates/check";
+import { editionInfo } from "@/lib/version";
 
 const NOT_IN_BUILD = "not included in this build (Sightline Enterprise)";
 type SaasSyncResult = Awaited<ReturnType<EePlugin["jobs"]["saasSync"]>>;
@@ -54,6 +58,8 @@ export interface JobDeps {
   saasSync?: () => Promise<SaasSyncResult>;
   /** Business metric imports (default: read-only Datadog metrics / Metronome calls, skipped with no such metrics). */
   metricSync?: () => Promise<Awaited<ReturnType<typeof syncAllImportMetrics>>>;
+  /** Price sync (default: the real AWS Price List + feed sync). */
+  pricingSync?: () => Promise<import("@/lib/pricing/store").SyncRun>;
 }
 
 export interface JobResult {
@@ -67,6 +73,8 @@ export interface JobResult {
   prRefresh?: unknown;
   saas?: SaasSyncResult | { error: string } | { skipped: string };
   metricImports?: Awaited<ReturnType<typeof syncAllImportMetrics>> | { error: string } | { skipped: string };
+  pricing?: { status: string; activeVersion: string | null; skus: number } | { skipped: string };
+  updates?: { latest: string | null; updateAvailable: boolean; error?: string } | { skipped: string };
 }
 
 async function liveAnomalies(store: ScanStore) {
@@ -197,8 +205,27 @@ export async function runJob(job: CronJob, d: JobDeps): Promise<JobResult> {
       r.prRefresh = { error: err instanceof Error ? err.message.slice(0, 200) : "refresh failed" };
     }
   }
+  // Price sync (job=pricing only; "all" leaves it to the weekly in-app schedule). ?force is implied:
+  // an explicit cron call syncs unless SIGHTLINE_PRICING_SYNC=off. Unchanged offers aren't re-downloaded.
+  if (job === "pricing") {
+    const cfg = pricingConfig();
+    if (cfg.mode === "off") r.pricing = { skipped: "SIGHTLINE_PRICING_SYNC=off" };
+    else {
+      const run = await (d.pricingSync ?? (() => runPricingSync({ store: d.platform, config: cfg, trigger: "cron" })))();
+      r.pricing = { status: run.status, activeVersion: run.activeVersion, skus: run.skus };
+      if (run.status === "failed") r.ok = false;
+    }
+  }
+  if (job === "updates") {
+    const ucfg = updateConfig((await editionInfo()).build);
+    if (!ucfg.enabled) r.updates = { skipped: "SIGHTLINE_UPDATE_CHECK=off" };
+    else {
+      const u = await runUpdateCheck({ store: d.platform, config: ucfg, now: d.now });
+      r.updates = { latest: u.latest?.version ?? null, updateAvailable: u.updateAvailable, ...(u.error ? { error: u.error } : {}) };
+    }
+  }
   const status = (await d.platform.getConfig<Record<string, unknown>>("schedule-status")) ?? {};
-  status[job] = { at: d.now.toISOString(), ok: r.ok, summary: JSON.parse(JSON.stringify({ scan: r.scan, alerts: r.alerts, digest: r.digest, reports: r.reports, verification: r.verification, prRefresh: r.prRefresh, saas: r.saas })) };
+  status[job] = { at: d.now.toISOString(), ok: r.ok, summary: JSON.parse(JSON.stringify({ scan: r.scan, alerts: r.alerts, digest: r.digest, reports: r.reports, verification: r.verification, prRefresh: r.prRefresh, saas: r.saas, pricing: r.pricing, updates: r.updates })) };
   await d.platform.putConfig("schedule-status", status);
   await audit({ action: "cron.run", actor: { sub: "scheduler", via: "cron" }, target: job, outcome: r.ok ? "ok" : "error", details: { sent: (r.alerts?.sent ?? 0) + ((r.digest as DispatchSummary | undefined)?.sent ?? 0) + (r.reports?.sent ?? 0) } }, d.platform, d.now);
   return r;

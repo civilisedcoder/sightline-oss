@@ -42,10 +42,18 @@ export const API_POLICY: Record<string, Methods> = {
   "/api/auth/saml/acs": { POST: "public" },
   "/api/auth/saml/metadata": { GET: "public" },
   "/api/auth/me": { GET: "viewer" },
+  // Version, edition and update status (licensee and update source/errors only for admins).
+  "/api/about": { GET: "viewer" },
+  "/api/admin/updates/check": { POST: "admin" },
+  // Price data: sources, versions, sync now and rollback.
+  "/api/admin/pricing": { GET: "admin" },
+  "/api/admin/pricing/sync": { POST: "admin" },
+  "/api/admin/pricing/restore": { POST: "admin" },
   "/api/cron/run": { POST: "cron" },
   "/api/health": { GET: "public" },
   "/api/v1/openapi.json": { GET: "public" },
   "/api/v1/me": { GET: "api-key" },
+  "/api/v1/version": { GET: "api-key" },
   "/api/v1/filters/validate": { GET: "api-key", POST: "api-key" },
   "/api/v1/scans/latest": { GET: "api-key" },
   "/api/v1/opportunities": { GET: "api-key" },

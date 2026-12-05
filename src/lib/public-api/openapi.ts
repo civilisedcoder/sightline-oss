@@ -27,6 +27,13 @@ const idParam = { name: "id", schema: { type: "string", pattern: "^[a-z0-9][a-z0
 export const V1_OPERATIONS: Op[] = [
   { path: "/api/v1/me", method: "get", scope: null, summary: "The calling key's name, scopes and expiry." },
   {
+    path: "/api/v1/version",
+    method: "get",
+    scope: null,
+    summary:
+      "The running Sightline version (package version, git commit and build date when the image recorded them), edition (community or enterprise) and licence, whether a newer release is published for this edition (from the cached weekly update check; never sends anything about this install), and the list-price version calculations use (a synced AWS Price List version or the prices bundled with this build). Any valid key.",
+  },
+  {
     path: "/api/v1/filters/validate",
     method: "post",
     scope: null,

@@ -13,6 +13,7 @@
  */
 import table from "./bedrock.json";
 import { BEDROCK_LLM_PRICES } from "@/lib/llm-prices";
+import { activeBedrockRows, activePriceBook } from "@/lib/pricing/active";
 
 export interface ModelPrice {
   model: string;
@@ -57,12 +58,28 @@ export const BEDROCK_PRICES: PriceTable = {
   models: [...PAGE_TABLE.models, ...(BEDROCK_LLM_PRICES.models as ModelPrice[])],
 };
 
+let cache: { key: string; table: PriceTable } | null = null;
+
+/**
+ * The Bedrock table in effect: BEDROCK_PRICES with rows from the weekly AWS
+ * Price List sync replacing bundled rows for the same model and region.
+ * Every default lookup below uses it.
+ */
+export function bedrockPrices(): PriceTable {
+  const book = activePriceBook();
+  if (!book?.bedrock.length) return BEDROCK_PRICES;
+  if (cache?.key === book.version) return cache.table;
+  const table: PriceTable = { ...BEDROCK_PRICES, version: `${BEDROCK_PRICES.version}+sync.${book.version}`, models: activeBedrockRows(BEDROCK_PRICES.models) };
+  cache = { key: book.version, table };
+  return table;
+}
+
 export function normaliseModelName(s: string): string {
   return String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 /** Price for a model display name in a region (falls back to a "global" CRIS entry). */
-export function lookupPrice(model: string, region: string, t: PriceTable = BEDROCK_PRICES): ModelPrice | undefined {
+export function lookupPrice(model: string, region: string, t: PriceTable = bedrockPrices()): ModelPrice | undefined {
   const n = normaliseModelName(model);
   if (!n) return undefined;
   const same = t.models.filter((m) => normaliseModelName(m.model) === n);
@@ -75,7 +92,7 @@ export function estimateTokenCost(
   region: string,
   inputTokens: number,
   outputTokens: number,
-  t: PriceTable = BEDROCK_PRICES
+  t: PriceTable = bedrockPrices()
 ): number | undefined {
   const p = lookupPrice(model, region, t);
   if (!p) return undefined;
@@ -83,7 +100,7 @@ export function estimateTokenCost(
 }
 
 /** Cheaper models of the same family in the same region (descending tier). */
-export function cheaperSameFamily(model: string, region: string, t: PriceTable = BEDROCK_PRICES): ModelPrice[] {
+export function cheaperSameFamily(model: string, region: string, t: PriceTable = bedrockPrices()): ModelPrice[] {
   const cur = lookupPrice(model, region, t);
   if (!cur) return [];
   return t.models

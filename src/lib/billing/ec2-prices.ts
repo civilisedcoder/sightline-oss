@@ -7,7 +7,14 @@
  * preInstalledSw=NA, capacitystatus=Used, licenseModel=No License required;
  * EBS from productFamily=Storage (EBS:VolumeUsage.*). Types or regions not listed
  * have no verified price, so savings that depend on them are reported as unknown.
+ *
+ * These tables are the BUNDLED baseline. Lookups go through the price layer
+ * (src/lib/pricing/active.ts): prices from the weekly AWS Price List sync win
+ * where they exist, these fill the rest.
  */
+import { priceOf } from "@/lib/pricing/active";
+import { K } from "@/lib/pricing/keys";
+
 export const EC2_ON_DEMAND_LINUX_USD_PER_HOUR: Record<string, Record<string, number>> = {
   "eu-west-2": {
     "c4.large": 0.119,
@@ -170,7 +177,7 @@ export const EBS_USD_PER_GB_MONTH: Record<string, Record<string, number>> = {
 /** Verified hourly On-Demand Linux price, or undefined when not tabled. */
 export function ec2HourlyPrice(region: string, instanceType: string | undefined): number | undefined {
   if (!instanceType) return undefined;
-  return EC2_ON_DEMAND_LINUX_USD_PER_HOUR[region]?.[instanceType];
+  return priceOf(K.ec2(region, instanceType));
 }
 
 /**
@@ -184,10 +191,17 @@ export const GP3_PERFORMANCE_USD: Record<string, { perIopsMonth: number; perMiBp
 };
 export const GP3_INCLUDED = { iops: 3000, throughputMiBps: 125 };
 
+/** gp3 provisioned IOPS / throughput prices for a region (synced, else bundled), or undefined. */
+export function gp3PerformancePrice(region: string): { perIopsMonth: number; perMiBpsMonth: number } | undefined {
+  const perIopsMonth = priceOf(K.gp3Iops(region));
+  const perMiBpsMonth = priceOf(K.gp3MiBps(region));
+  return perIopsMonth === undefined || perMiBpsMonth === undefined ? undefined : { perIopsMonth, perMiBpsMonth };
+}
+
 /** Verified EBS storage price per GB-month (excludes provisioned IOPS/throughput), or undefined. */
 export function ebsGbMonthPrice(region: string, volumeType: string | undefined): number | undefined {
   if (!volumeType) return undefined;
-  return EBS_USD_PER_GB_MONTH[region]?.[volumeType];
+  return priceOf(K.ebs(region, volumeType));
 }
 
 /** Size ladder used for "one size down" rightsizing within a family. */

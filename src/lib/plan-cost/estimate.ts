@@ -3,6 +3,7 @@
  * changed resource, the delta, and project totals, in the display currency.
  * Pure function of the plan JSON and options (no network, no AWS calls).
  */
+import { pricingStamp } from "@/lib/pricing/active";
 import { FREE_AWS_TYPES, FREE_PROVIDERS, PRICERS, retentionLabel } from "./pricers";
 import { StateView } from "./state";
 import type { ChangeAction, PlanConfigModule, PlanCostOptions, PlanCostReport, PlanResourceChange, PriceOutcome, ResourceEstimate, TerraformPlanJson } from "./types";
@@ -203,5 +204,6 @@ export function estimatePlanCost(plan: TerraformPlanJson, opts: PlanCostOptions)
     regions: [...regions].sort(),
     terraformVersion: plan.terraform_version,
     warnings,
+    pricing: pricingStamp(),
   };
 }

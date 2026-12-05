@@ -3,6 +3,28 @@
 // src/lib/plan-cost/cli.ts
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
+// src/lib/pricing/keys.ts
+var K = {
+  /** EC2 On-Demand Linux, shared tenancy, no pre-installed software: $/hour. */
+  ec2: (region, type) => `aws:ec2:${region}:${type}`,
+  /** EBS storage: $/GB-month. */
+  ebs: (region, volumeType) => `aws:ebs:${region}:${volumeType}`,
+  /** gp3 IOPS above the included baseline: $/IOPS-month. */
+  gp3Iops: (region) => `aws:ebs-gp3-iops:${region}`,
+  /** gp3 throughput above the included baseline: $/MiBps-month. */
+  gp3MiBps: (region) => `aws:ebs-gp3-mibps:${region}`,
+  /** io1 / io2 provisioned IOPS tier ending at `upTo` IOPS ("inf" for the last tier): $/IOPS-month. */
+  ebsPiops: (region, vol, upTo) => `aws:ebs-piops:${region}:${vol}:${upTo}`,
+  natHour: (region) => `aws:nat-hour:${region}`,
+  natGb: (region) => `aws:nat-gb:${region}`,
+  /** Scalar service prices (RegionServicePrices field names, flattened with "."). */
+  svc: (region, field) => `aws:svc:${region}:${field}`,
+  /** RDS storage extras: deployment single|multi, field from RdsStorageExtras. */
+  rdsExtra: (region, dep, field) => `aws:rds-extra:${region}:${dep}:${field}`,
+  /** RDS On-Demand instance-hour: $/hour. */
+  rdsInstance: (region, engine, dep, cls) => `aws:rds:${region}:${engine}:${dep}:${cls}`
+};
+
 // src/lib/billing/ec2-prices.ts
 var EC2_ON_DEMAND_LINUX_USD_PER_HOUR = {
   "eu-west-2": {
@@ -163,16 +185,61 @@ var EBS_USD_PER_GB_MONTH = {
 };
 function ec2HourlyPrice(region, instanceType) {
   if (!instanceType) return void 0;
-  return EC2_ON_DEMAND_LINUX_USD_PER_HOUR[region]?.[instanceType];
+  return priceOf(K.ec2(region, instanceType));
 }
 var GP3_PERFORMANCE_USD = {
   "us-east-1": { perIopsMonth: 5e-3, perMiBpsMonth: 0.04 },
   "eu-west-2": { perIopsMonth: 58e-4, perMiBpsMonth: 0.0464 }
 };
 var GP3_INCLUDED = { iops: 3e3, throughputMiBps: 125 };
+function gp3PerformancePrice(region) {
+  const perIopsMonth = priceOf(K.gp3Iops(region));
+  const perMiBpsMonth = priceOf(K.gp3MiBps(region));
+  return perIopsMonth === void 0 || perMiBpsMonth === void 0 ? void 0 : { perIopsMonth, perMiBpsMonth };
+}
 function ebsGbMonthPrice(region, volumeType) {
   if (!volumeType) return void 0;
-  return EBS_USD_PER_GB_MONTH[region]?.[volumeType];
+  return priceOf(K.ebs(region, volumeType));
+}
+
+// src/lib/billing/service-prices.ts
+var HOURS_PER_MONTH = 730;
+var VERIFIED_SERVICE_PRICES_USD = {
+  "us-east-1": {
+    eksClusterPerHour: 0.1,
+    eksExtendedSupportExtraPerHour: 0.5,
+    albPerHour: 0.0225,
+    rdsStoragePerGBMonth: { gp2: 0.115, gp3: 0.115 },
+    rdsMultiAzStoragePerGBMonth: { gp2: 0.23, gp3: 0.23 },
+    rdsSnapshotPerGBMonth: 0.095,
+    logsStoragePerGBMonth: 0.03
+  },
+  "eu-west-2": {
+    eksClusterPerHour: 0.1,
+    eksExtendedSupportExtraPerHour: 0.5,
+    albPerHour: 0.02646,
+    rdsStoragePerGBMonth: { gp2: 0.133, gp3: 0.133 },
+    rdsMultiAzStoragePerGBMonth: { gp2: 0.266, gp3: 0.266 },
+    rdsSnapshotPerGBMonth: 0.1,
+    logsStoragePerGBMonth: 0.0315
+  }
+};
+var SCALAR_FIELDS = ["eksClusterPerHour", "eksExtendedSupportExtraPerHour", "albPerHour", "rdsSnapshotPerGBMonth", "logsStoragePerGBMonth"];
+function servicePrices(region) {
+  const p = (f) => priceOf(K.svc(region, f));
+  const out = {};
+  for (const f of SCALAR_FIELDS) {
+    const v = p(f);
+    if (v === void 0) return void 0;
+    out[f] = v;
+  }
+  for (const f of ["rdsStoragePerGBMonth", "rdsMultiAzStoragePerGBMonth"]) {
+    const gp2 = p(`${f}.gp2`);
+    const gp3 = p(`${f}.gp3`);
+    if (gp2 === void 0 || gp3 === void 0) return void 0;
+    out[f] = { gp2, gp3 };
+  }
+  return out;
 }
 
 // src/lib/billing/rds-instance-prices.json
@@ -1333,6 +1400,11 @@ var NAT_GATEWAY_USD = {
   "us-east-1": { perHour: 0.045, perGbProcessed: 0.045 },
   "eu-west-2": { perHour: 0.05, perGbProcessed: 0.05 }
 };
+function natGatewayPrice(region) {
+  const perHour = priceOf(K.natHour(region));
+  const perGbProcessed = priceOf(K.natGb(region));
+  return perHour === void 0 || perGbProcessed === void 0 ? void 0 : { perHour, perGbProcessed };
+}
 var EBS_PIOPS_USD = {
   "us-east-1": {
     io1: [{ upTo: Infinity, perIopsMonth: 0.065 }],
@@ -1351,6 +1423,17 @@ var EBS_PIOPS_USD = {
     ]
   }
 };
+var PIOPS_TIERS = { io1: ["inf"], io2: [32e3, 64e3, "inf"] };
+function ebsPiopsTiers(region, vol) {
+  if (vol !== "io1" && vol !== "io2") return void 0;
+  const tiers = [];
+  for (const upTo of PIOPS_TIERS[vol]) {
+    const v = priceOf(K.ebsPiops(region, vol, upTo));
+    if (v === void 0) return void 0;
+    tiers.push({ upTo: upTo === "inf" ? Infinity : upTo, perIopsMonth: v });
+  }
+  return tiers;
+}
 function tieredIopsMonthly(iops, tiers) {
   let left = iops;
   let prev = 0;
@@ -1374,41 +1457,75 @@ var RDS_STORAGE_EXTRAS_USD = {
     multi: { piopsStoragePerGBMonth: 0.29, piopsPerIopsMonth: 0.231, magneticPerGBMonth: 0.232, gp3ExtraIopsMonth: 0.046, gp3ExtraMiBpsMonth: 0.185 }
   }
 };
+var EXTRA_FIELDS = ["piopsStoragePerGBMonth", "piopsPerIopsMonth", "magneticPerGBMonth", "gp3ExtraIopsMonth", "gp3ExtraMiBpsMonth"];
+function rdsStorageExtras(region, multiAz) {
+  const out = {};
+  for (const f of EXTRA_FIELDS) {
+    const v = priceOf(K.rdsExtra(region, multiAz ? "multi" : "single", f));
+    if (v === void 0) return void 0;
+    out[f] = v;
+  }
+  return out;
+}
 function rdsGp3Baseline(allocatedGb) {
   return allocatedGb >= 400 ? { iops: 12e3, throughputMiBps: 500 } : { iops: 3e3, throughputMiBps: 125 };
 }
-var RDS_INSTANCE = rds_instance_prices_default.prices;
+var BUNDLED_RDS_INSTANCE = rds_instance_prices_default.prices;
 var RDS_INSTANCE_PUBLICATION = rds_instance_prices_default.publicationDate;
 var RDS_PRICED_ENGINES = ["mysql", "postgres", "mariadb"];
 function rdsHourlyPrice(region, engine, instanceClass, multiAz) {
   if (!engine || !instanceClass) return void 0;
-  return RDS_INSTANCE[region]?.[engine]?.[multiAz ? "multi" : "single"]?.[instanceClass];
+  return priceOf(K.rdsInstance(region, engine, multiAz ? "multi" : "single", instanceClass));
 }
 
-// src/lib/billing/service-prices.ts
-var HOURS_PER_MONTH = 730;
-var VERIFIED_SERVICE_PRICES_USD = {
-  "us-east-1": {
-    eksClusterPerHour: 0.1,
-    eksExtendedSupportExtraPerHour: 0.5,
-    albPerHour: 0.0225,
-    rdsStoragePerGBMonth: { gp2: 0.115, gp3: 0.115 },
-    rdsMultiAzStoragePerGBMonth: { gp2: 0.23, gp3: 0.23 },
-    rdsSnapshotPerGBMonth: 0.095,
-    logsStoragePerGBMonth: 0.03
-  },
-  "eu-west-2": {
-    eksClusterPerHour: 0.1,
-    eksExtendedSupportExtraPerHour: 0.5,
-    albPerHour: 0.02646,
-    rdsStoragePerGBMonth: { gp2: 0.133, gp3: 0.133 },
-    rdsMultiAzStoragePerGBMonth: { gp2: 0.266, gp3: 0.266 },
-    rdsSnapshotPerGBMonth: 0.1,
-    logsStoragePerGBMonth: 0.0315
+// src/lib/pricing/bundled.ts
+var BUNDLED_AS_OF = "2026-11-02";
+var BUNDLED_VERSION = `bundled-${BUNDLED_AS_OF}`;
+var flat = null;
+function flatten() {
+  const out = {};
+  for (const [r, types] of Object.entries(EC2_ON_DEMAND_LINUX_USD_PER_HOUR)) for (const [t, v] of Object.entries(types)) out[K.ec2(r, t)] = v;
+  for (const [r, vols] of Object.entries(EBS_USD_PER_GB_MONTH)) for (const [t, v] of Object.entries(vols)) out[K.ebs(r, t)] = v;
+  for (const [r, p] of Object.entries(GP3_PERFORMANCE_USD)) {
+    out[K.gp3Iops(r)] = p.perIopsMonth;
+    out[K.gp3MiBps(r)] = p.perMiBpsMonth;
   }
-};
-function servicePrices(region) {
-  return VERIFIED_SERVICE_PRICES_USD[region];
+  for (const [r, p] of Object.entries(EBS_PIOPS_USD))
+    for (const vol of ["io1", "io2"]) for (const t of p[vol]) out[K.ebsPiops(r, vol, Number.isFinite(t.upTo) ? t.upTo : "inf")] = t.perIopsMonth;
+  for (const [r, p] of Object.entries(NAT_GATEWAY_USD)) {
+    out[K.natHour(r)] = p.perHour;
+    out[K.natGb(r)] = p.perGbProcessed;
+  }
+  for (const [r, p] of Object.entries(VERIFIED_SERVICE_PRICES_USD))
+    for (const [f, v] of Object.entries(p)) {
+      if (typeof v === "number") out[K.svc(r, f)] = v;
+      else for (const [sub, n] of Object.entries(v)) out[K.svc(r, `${f}.${sub}`)] = n;
+    }
+  for (const [r, p] of Object.entries(RDS_STORAGE_EXTRAS_USD))
+    for (const dep of ["single", "multi"]) for (const [f, v] of Object.entries(p[dep])) out[K.rdsExtra(r, dep, f)] = v;
+  for (const [r, engines] of Object.entries(BUNDLED_RDS_INSTANCE))
+    for (const [e, deps] of Object.entries(engines))
+      for (const dep of ["single", "multi"]) for (const [c, v] of Object.entries(deps[dep] ?? {})) out[K.rdsInstance(r, e, dep, c)] = v;
+  return out;
+}
+function bundledPrices() {
+  return flat ??= Object.freeze(flatten());
+}
+
+// src/lib/pricing/active.ts
+var active = null;
+function priceOf(key) {
+  const synced = active?.prices[key];
+  if (typeof synced === "number" && Number.isFinite(synced)) return synced;
+  return bundledPrices()[key];
+}
+function syncedAsOf(book) {
+  const dates = book.sources.filter((s) => s.id.startsWith("aws-") && (s.status === "ok" || s.status === "unchanged") && s.publishedAt).map((s) => s.publishedAt.slice(0, 10));
+  return dates.sort().at(-1) ?? book.createdAt.slice(0, 10);
+}
+function pricingStamp() {
+  if (!active) return { version: BUNDLED_VERSION, source: "bundled", asOf: BUNDLED_AS_OF };
+  return { version: active.version, source: "synced", asOf: syncedAsOf(active) };
 }
 
 // src/lib/plan-cost/pricers.ts
@@ -1432,14 +1549,14 @@ function ebsComponents(region, v, label) {
   if (gb === void 0) return `no verified EBS ${v.type} price in ${region}`;
   const out = [{ label: `${label}: ${v.type} storage ${v.sizeGb} GB`, monthlyUsd: v.sizeGb * gb }];
   if (v.type === "gp3") {
-    const perf = GP3_PERFORMANCE_USD[region];
+    const perf = gp3PerformancePrice(region);
     const extraIops = Math.max(0, (v.iops ?? GP3_INCLUDED.iops) - GP3_INCLUDED.iops);
     const extraTp = Math.max(0, (v.throughput ?? GP3_INCLUDED.throughputMiBps) - GP3_INCLUDED.throughputMiBps);
     if ((extraIops || extraTp) && !perf) return `no verified gp3 performance price in ${region}`;
     if (perf && extraIops) out.push({ label: `${label}: gp3 IOPS above 3,000 (${extraIops.toLocaleString("en-GB")} extra)`, monthlyUsd: extraIops * perf.perIopsMonth });
     if (perf && extraTp) out.push({ label: `${label}: gp3 throughput above 125 MiB/s (${extraTp} MiB/s extra)`, monthlyUsd: extraTp * perf.perMiBpsMonth });
   } else if (v.type === "io1" || v.type === "io2") {
-    const tiers = EBS_PIOPS_USD[region]?.[v.type];
+    const tiers = ebsPiopsTiers(region, v.type);
     if (!tiers) return `no verified ${v.type} IOPS price in ${region}`;
     if (v.iops === void 0) return `${v.type} IOPS is not known`;
     out.push({ label: `${label}: ${v.type} provisioned IOPS (${v.iops})`, monthlyUsd: tieredIopsMonthly(v.iops, tiers) });
@@ -1524,7 +1641,7 @@ var priceDbInstance = (s, region) => {
     caveats.push(`\`storage_type\` not set: assumed ${stype}, the RDS API default`);
   }
   const svc = servicePrices(region);
-  const extras = RDS_STORAGE_EXTRAS_USD[region]?.[multiAz ? "multi" : "single"];
+  const extras = rdsStorageExtras(region, multiAz);
   const storageGap = (reason) => {
     caveats.push(`storage not priced: ${reason}`);
     confidence = "medium";
@@ -1555,7 +1672,7 @@ var priceNatGateway = (s, region) => {
   if (!region) return noRegion();
   const mode = s.str("availability_mode");
   if (mode && mode !== "zonal") return { kind: "unpriced", reason: `${mode} NAT gateways are not priced` };
-  const p = NAT_GATEWAY_USD[region];
+  const p = natGatewayPrice(region);
   if (!p) return { kind: "unpriced", reason: `no verified NAT gateway price in ${region}` };
   return priced([{ label: `NAT gateway (${hoursLabel})`, monthlyUsd: p.perHour * HOURS_PER_MONTH }], "high", [
     `Data processed is extra and usage-based: $${p.perGbProcessed}/GB in ${region} (not included)`
@@ -1873,7 +1990,8 @@ function estimatePlanCost(plan, opts) {
     unpricedResources,
     regions: [...regions].sort(),
     terraformVersion: plan.terraform_version,
-    warnings
+    warnings,
+    pricing: pricingStamp()
   };
 }
 
@@ -1999,7 +2117,7 @@ function renderComment(r, o = {}) {
   const fx = c === "USD" ? "" : ` Converted at 1 USD = ${r.fxRate} ${c} (the rate you configured).`;
   const foot = (t) => html ? `<sub>${t}</sub>` : `_${t}_`;
   lines.push(
-    foot(`AWS On-Demand list prices in USD (Sightline's verified tables, ${PLAN_PRICES_CHECKED}), ${HOURS_PER_MONTH} hours a month, region${r.regions.length === 1 ? "" : "s"} ${r.regions.length ? r.regions.join(", ") : "n/a"}.${fx} Excludes discounts (Savings Plans, RIs, credits), tax and usage-based charges. Generated read-only from \`terraform show -json\` in your CI: Sightline never applies or merges anything.`)
+    foot(`AWS On-Demand list prices in USD (${r.pricing?.source === "synced" ? `AWS Price List as of ${r.pricing.asOf}, synced price version ${r.pricing.version}` : `Sightline's verified tables, ${PLAN_PRICES_CHECKED}`}), ${HOURS_PER_MONTH} hours a month, region${r.regions.length === 1 ? "" : "s"} ${r.regions.length ? r.regions.join(", ") : "n/a"}.${fx} Excludes discounts (Savings Plans, RIs, credits), tax and usage-based charges. Generated read-only from \`terraform show -json\` in your CI: Sightline never applies or merges anything.`)
   );
   for (const w of r.warnings) lines.push("", `> ${cell(w)}`);
   let out = lines.join("\n");

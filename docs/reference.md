@@ -7,6 +7,8 @@ How scans, regions, organizations, storage and the main data models work. Start 
 1. **SaaS** — customer creates a read-only IAM role that trusts Sightline’s scanner principal with an `sts:ExternalId` condition. Sightline calls `sts:AssumeRole`, then runs checks with temporary credentials.
 2. **In-account** — customer deploys Sightline’s scanner role (CloudFormation / Terraform). Scans use that local role (`credentialMode=in-account` / `local`).
 
+> **Upgrading:** the sidebar shows your version and edition and flags new releases; see [docs/upgrading.md](upgrading.md). List prices refresh weekly by themselves: [docs/pricing-data.md](pricing-data.md).
+>
 > **Operators:** deploy, upgrade, backup/restore, key rotation and incident response are in [docs/operations/runbook.md](operations/runbook.md).
 
 ## Platform modules

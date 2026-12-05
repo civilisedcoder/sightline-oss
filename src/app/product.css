@@ -572,3 +572,16 @@ body:has(.demo-embed) .site-footer { display: none; }
 .copy-block .code-block, .copy-block pre { max-width: 100%; overflow-x: auto; }
 .stats > .stat { min-width: 0; }
 .stat .muted, .stat .stat-value { overflow-wrap: anywhere; }
+
+/* Version, edition and update badge (sidebar foot), update banner, prices-as-of note. */
+.side-version { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: var(--muted); text-decoration: none; margin-top: 0.5rem; padding: 0.2rem 0; }
+.side-version:hover, .side-version.active { color: var(--text, inherit); }
+.update-badge { background: var(--accent); color: var(--accent-contrast, #fff); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.72rem; font-weight: 600; }
+.update-banner { display: block; }
+.update-banner .link-button { margin-left: 0.5rem; }
+.prices-as-of { font-size: 0.8rem; color: var(--muted); margin: 0.25rem 0 0.75rem; }
+.about-grid { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.25rem; margin: 0; }
+.about-grid dt { color: var(--muted); }
+.about-grid dd { margin: 0; overflow-wrap: anywhere; }
+.upgrade-steps pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.stat-value.small { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }

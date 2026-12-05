@@ -23,6 +23,7 @@
  *    Sightline uses the reported cost and the customer's own cost per token.
  */
 import bedrockTable from "./bedrock-claude-nova-llama.json";
+import { activeBedrockRows, activeFeedTable } from "@/lib/pricing/active";
 
 export interface LlmPrice {
   model: string;
@@ -48,7 +49,13 @@ export interface LlmPriceTable {
   models: LlmPrice[];
 }
 
+/** Bundled Bedrock table (baseline). Lookups use bedrockLlmRows(), which prefers the weekly AWS Price List sync. */
 export const BEDROCK_LLM_PRICES = bedrockTable as unknown as LlmPriceTable;
+
+/** Bedrock rows in effect: synced from the AWS Price List where available, else bundled. */
+export function bedrockLlmRows(): LlmPrice[] {
+  return activeBedrockRows(BEDROCK_LLM_PRICES.models);
+}
 
 const ANTHROPIC_SRC = "https://docs.anthropic.com/en/docs/about-claude/pricing";
 const a = (model: string, tier: number, input: number, output: number, cacheRead: number, cacheWrite: number): LlmPrice => ({
@@ -93,6 +100,11 @@ export const ANTHROPIC_API_PRICES: LlmPriceTable = {
   ],
 };
 
+/** Anthropic API prices in effect: the verified Sightline price feed when it has a table, else bundled. */
+export function anthropicApiPrices(): LlmPriceTable {
+  return activeFeedTable("anthropic") ?? ANTHROPIC_API_PRICES;
+}
+
 /**
  * Canonical display name for a provider model id, e.g.
  * "claude-sonnet-4-5-20250929" → "Claude Sonnet 4.5",
@@ -124,10 +136,10 @@ export function priceFor(modelId: string, where: { bedrockRegion?: string } = {}
   const name = canonicalModel(modelId);
   if (!name) return undefined;
   if (where.bedrockRegion) {
-    const rows = BEDROCK_LLM_PRICES.models.filter((m) => m.model === name);
+    const rows = bedrockLlmRows().filter((m) => m.model === name);
     return rows.find((m) => m.regions.includes(where.bedrockRegion!));
   }
-  return ANTHROPIC_API_PRICES.models.find((m) => m.model === name);
+  return anthropicApiPrices().models.find((m) => m.model === name);
 }
 
 export interface TokenMix {

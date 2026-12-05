@@ -3,7 +3,7 @@
  * same output; no AWS or LLM calls. All prices come from the list-price table.
  */
 import { round2 } from "@/lib/scan-engine/cost-opportunity";
-import { BEDROCK_PRICES, lookupPrice, type ModelPrice, type PriceTable } from "./pricing";
+import { bedrockPrices, lookupPrice, type ModelPrice, type PriceTable } from "./pricing";
 import type { AiForecastPoint, AiSpendForecast, ModelUsage } from "./types";
 
 export type ScenarioKind = "model-swap" | "routing" | "prompt-caching" | "batch";
@@ -87,7 +87,7 @@ function prices(usage: ModelUsage, to: string | undefined, t: PriceTable) {
 }
 
 /** Move all traffic from usage.model to `toModel` with the same token volumes. */
-export function modelSwapScenario(usage: ModelUsage, toModel: string, t: PriceTable = BEDROCK_PRICES): ScenarioResult {
+export function modelSwapScenario(usage: ModelUsage, toModel: string, t: PriceTable = bedrockPrices()): ScenarioResult {
   const { from, target } = prices(usage, toModel, t);
   if (!from) return fail("model-swap", `No verified list price for ${usage.model} in ${usage.region}.`);
   if (!target) return fail("model-swap", `No verified list price for ${toModel} in ${usage.region}.`);
@@ -110,7 +110,7 @@ export function modelSwapScenario(usage: ModelUsage, toModel: string, t: PriceTa
 }
 
 /** Route `share` (0..1) of requests to a cheaper model; the rest stays. */
-export function routingScenario(usage: ModelUsage, toModel: string, share: number, t: PriceTable = BEDROCK_PRICES): ScenarioResult {
+export function routingScenario(usage: ModelUsage, toModel: string, share: number, t: PriceTable = bedrockPrices()): ScenarioResult {
   const s = clamp01(share);
   const { from, target } = prices(usage, toModel, t);
   if (!from) return fail("routing", `No verified list price for ${usage.model} in ${usage.region}.`);
@@ -138,7 +138,7 @@ export function promptCachingScenario(
   usage: ModelUsage,
   cacheHitRatio: number,
   opts: { cacheWriteRatio?: number } = {},
-  t: PriceTable = BEDROCK_PRICES
+  t: PriceTable = bedrockPrices()
 ): ScenarioResult {
   const h = clamp01(cacheHitRatio);
   const w = clamp01(opts.cacheWriteRatio ?? 0);
@@ -169,7 +169,7 @@ export function promptCachingScenario(
 }
 
 /** A share of traffic moves to batch inference at the documented discount. */
-export function batchScenario(usage: ModelUsage, eligibleShare: number, t: PriceTable = BEDROCK_PRICES): ScenarioResult {
+export function batchScenario(usage: ModelUsage, eligibleShare: number, t: PriceTable = bedrockPrices()): ScenarioResult {
   const s = clamp01(eligibleShare);
   const p = lookupPrice(usage.model, usage.region, t);
   if (!p) return fail("batch", `No verified list price for ${usage.model} in ${usage.region}.`);
@@ -196,7 +196,7 @@ export type ScenarioRequest =
   | { kind: "prompt-caching"; model: string; region: string; cacheHitRatio: number; cacheWriteRatio?: number }
   | { kind: "batch"; model: string; region: string; eligibleShare: number };
 
-export function runScenario(req: ScenarioRequest, usage: ModelUsage[], t: PriceTable = BEDROCK_PRICES): ScenarioResult {
+export function runScenario(req: ScenarioRequest, usage: ModelUsage[], t: PriceTable = bedrockPrices()): ScenarioResult {
   const u = mergeUsage(usage.filter((x) => x.model === req.model && x.region === req.region), req.model, req.region);
   if (!u) return fail(req.kind, `No usage recorded for ${req.model} in ${req.region}.`);
   switch (req.kind) {

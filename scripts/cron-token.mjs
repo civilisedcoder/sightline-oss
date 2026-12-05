@@ -6,8 +6,8 @@
 import { createHmac, randomBytes } from "node:crypto";
 
 const job = process.argv[2] ?? "all";
-if (!["scan", "alerts", "digest", "all"].includes(job)) {
-  console.error("usage: cron-token.mjs scan|alerts|digest|all");
+if (!["scan", "alerts", "digest", "iac", "pricing", "updates", "all"].includes(job)) {
+  console.error("usage: cron-token.mjs scan|alerts|digest|iac|pricing|updates|all");
   process.exit(2);
 }
 const secret = process.env.SIGHTLINE_CRON_SECRET ?? "";

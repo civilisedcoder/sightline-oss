@@ -108,6 +108,33 @@ spec:
                   name: {{ include "sightline.secretName" . }}
                   key: database-url
             {{- end }}
+            - name: SIGHTLINE_PRICING_SYNC
+              value: {{ .Values.pricingSync.mode | quote }}
+            {{- with .Values.pricingSync.schedule }}
+            - name: SIGHTLINE_PRICING_SYNC_CRON
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.pricingSync.awsBaseUrl }}
+            - name: SIGHTLINE_PRICING_AWS_BASE_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.pricingSync.feedUrl }}
+            - name: SIGHTLINE_PRICING_FEED_URL
+              value: {{ . | quote }}
+            {{- end }}
+            - name: SIGHTLINE_UPDATE_CHECK
+              value: {{ ternary "on" "off" .Values.updateCheck.enabled | quote }}
+            {{- with .Values.updateCheck.url }}
+            - name: SIGHTLINE_UPDATE_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.pricingSync.cronJob.enabled }}
+            - name: SIGHTLINE_CRON_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sightline.secretName" . }}
+                  key: cron-secret
+            {{- end }}
             {{- if .Values.awsEndpoint }}
             - name: SIGHTLINE_AWS_ENDPOINT
               value: {{ .Values.awsEndpoint | quote }}

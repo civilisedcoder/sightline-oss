@@ -23,7 +23,7 @@ import {
 import { clientOpts, isAccessDenied, permissionFailureFinding } from "@/lib/scan-engine/aws-client";
 import { getMetricSums, type MetricSumQuery } from "@/lib/scan-engine/cloudwatch-batch";
 import type { AwsCredentialProvider, Finding } from "@/lib/scan-engine/types";
-import { BEDROCK_PRICES } from "../../pricing";
+import { bedrockPrices } from "../../pricing";
 import { modelFromUsageType, withEstimate } from "../../summarise";
 import type {
   AiAttribution,
@@ -431,7 +431,7 @@ export async function collectBedrockMetrics(
 }
 
 function matchPriceName(id: string): string | undefined {
-  return modelFromUsageType(id, BEDROCK_PRICES.models.map((m) => m.model));
+  return modelFromUsageType(id, bedrockPrices().models.map((m) => m.model));
 }
 
 // ── Source ─────────────────────────────────────────────────────────────────
@@ -462,7 +462,7 @@ export function createBedrockSource(
           findings.push(...metrics.findings);
         }
       }
-      const known = [...new Set([...modelNames.values(), ...BEDROCK_PRICES.models.map((m) => m.model)])];
+      const known = [...new Set([...modelNames.values(), ...bedrockPrices().models.map((m) => m.model)])];
       const payer = ctx.scope === "organization" ? "organization" : ctx.targets[0]?.accountId ?? "unknown";
       const ce = await collectBedrockCostExplorer(ctx, clients, known, payer);
       records.push(...ce.records);

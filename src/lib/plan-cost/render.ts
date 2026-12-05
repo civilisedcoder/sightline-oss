@@ -116,7 +116,7 @@ export function renderComment(r: PlanCostReport, o: RenderOptions = {}): string 
   const fx = c === "USD" ? "" : ` Converted at 1 USD = ${r.fxRate} ${c} (the rate you configured).`;
   const foot = (t: string) => (html ? `<sub>${t}</sub>` : `_${t}_`);
   lines.push(
-    foot(`AWS On-Demand list prices in USD (Sightline's verified tables, ${PLAN_PRICES_CHECKED}), ${HOURS_PER_MONTH} hours a month, region${r.regions.length === 1 ? "" : "s"} ${r.regions.length ? r.regions.join(", ") : "n/a"}.${fx} Excludes discounts (Savings Plans, RIs, credits), tax and usage-based charges. ` +
+    foot(`AWS On-Demand list prices in USD (${r.pricing?.source === "synced" ? `AWS Price List as of ${r.pricing.asOf}, synced price version ${r.pricing.version}` : `Sightline's verified tables, ${PLAN_PRICES_CHECKED}`}), ${HOURS_PER_MONTH} hours a month, region${r.regions.length === 1 ? "" : "s"} ${r.regions.length ? r.regions.join(", ") : "n/a"}.${fx} Excludes discounts (Savings Plans, RIs, credits), tax and usage-based charges. ` +
       `Generated read-only from \`terraform show -json\` in your CI: Sightline never applies or merges anything.`)
   );
   for (const w of r.warnings) lines.push("", `> ${cell(w)}`);

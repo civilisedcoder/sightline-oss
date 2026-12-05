@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "kind": "sightline-price-feed",
+  "version": "2026-12-05.1",
+  "issuedAt": "2026-12-05T12:09:35Z",
+  "tables": {
+    "anthropic": {
+      "name": "Anthropic API list prices (first party, global)",
+      "version": "2026-10-16.1",
+      "retrievedAt": "2026-10-16",
+      "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+      "notes": [
+        "Standard (non-batch, non-fast) prices; data-residency (inference_geo: us) adds 1.1x and is not modelled."
+      ],
+      "models": [
+        {
+          "model": "Claude Opus 5.5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 5,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 4,
+          "outputPer1M": 20,
+          "cacheReadPer1M": 0.2,
+          "cacheWritePer1M": 5,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Opus 5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 5,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 5,
+          "outputPer1M": 25,
+          "cacheReadPer1M": 0.5,
+          "cacheWritePer1M": 6.25,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Opus 4.8",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 5,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 5,
+          "outputPer1M": 25,
+          "cacheReadPer1M": 0.5,
+          "cacheWritePer1M": 6.25,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Opus 4.7",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 5,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 5,
+          "outputPer1M": 25,
+          "cacheReadPer1M": 0.5,
+          "cacheWritePer1M": 6.25,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Opus 4.6",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 5,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 5,
+          "outputPer1M": 25,
+          "cacheReadPer1M": 0.5,
+          "cacheWritePer1M": 6.25,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Opus 4.5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 5,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 5,
+          "outputPer1M": 25,
+          "cacheReadPer1M": 0.5,
+          "cacheWritePer1M": 6.25,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Opus 4.1",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 5,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 15,
+          "outputPer1M": 75,
+          "cacheReadPer1M": 1.5,
+          "cacheWritePer1M": 18.75,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Opus 4",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 5,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 15,
+          "outputPer1M": 75,
+          "cacheReadPer1M": 1.5,
+          "cacheWritePer1M": 18.75,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Sonnet 5.5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 4,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 2,
+          "outputPer1M": 10,
+          "cacheReadPer1M": 0.1,
+          "cacheWritePer1M": 2.5,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Sonnet 5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 4,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 2,
+          "outputPer1M": 10,
+          "cacheReadPer1M": 0.2,
+          "cacheWritePer1M": 2.5,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Sonnet 4.6",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 4,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 3,
+          "outputPer1M": 15,
+          "cacheReadPer1M": 0.3,
+          "cacheWritePer1M": 3.75,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Sonnet 4.5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 4,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 3,
+          "outputPer1M": 15,
+          "cacheReadPer1M": 0.3,
+          "cacheWritePer1M": 3.75,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Sonnet 4",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 4,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 3,
+          "outputPer1M": 15,
+          "cacheReadPer1M": 0.3,
+          "cacheWritePer1M": 3.75,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Haiku 5.5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 3,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 0.1,
+          "outputPer1M": 0.5,
+          "cacheReadPer1M": 0.01,
+          "cacheWritePer1M": 0.125,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Haiku 4.5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 3,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 1,
+          "outputPer1M": 5,
+          "cacheReadPer1M": 0.1,
+          "cacheWritePer1M": 1.25,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        },
+        {
+          "model": "Claude Haiku 3.5",
+          "provider": "Anthropic",
+          "family": "claude",
+          "tier": 2,
+          "regions": [
+            "global"
+          ],
+          "inputPer1M": 0.8,
+          "outputPer1M": 4,
+          "cacheReadPer1M": 0.08,
+          "cacheWritePer1M": 1,
+          "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+          "effectiveDate": "2026-10-16"
+        }
+      ]
+    }
+  }
+}

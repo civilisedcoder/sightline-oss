@@ -1,5 +1,8 @@
 import { getCachedCommitments } from "@/lib/commitments/service";
 import type { CostOpportunity } from "./cost-opportunity";
+import { withPinnedPrices } from "@/lib/pricing/active";
+import { refreshActivePriceBook } from "@/lib/pricing/store";
+import { getPlatformStore } from "@/lib/platform/store";
 import { AsyncLocalStorage } from "async_hooks";
 import { randomUUID } from "crypto";
 import { STSClient, GetCallerIdentityCommand } from "@aws-sdk/client-sts";
@@ -1062,6 +1065,13 @@ async function runOrganizationScan(
 // ── Public entry point ────────────────────────────────────────────────────
 
 export async function runScan(options: RunScanOptions = {}): Promise<ScanResult> {
+  // Prices: load the latest synced book (if another replica synced), then pin it
+  // for the whole scan so every saving uses one price version, recorded on the result.
+  await refreshActivePriceBook(getPlatformStore());
+  return withPinnedPrices(async (pricing) => ({ ...(await runScanModule(options)), pricing }));
+}
+
+async function runScanModule(options: RunScanOptions): Promise<ScanResult> {
   const mod: ScanModule = options.module === "aws" || options.module === "llm" ? options.module : "all";
   if (mod === "all") return runScanInner(options);
   const scoped: RunScanOptions =

@@ -16,7 +16,7 @@
   "tags": [
     {
       "name": "Account",
-      "description": "The calling API key."
+      "description": "The calling API key and the running Sightline version."
     },
     {
       "name": "Scans and savings",
@@ -84,6 +84,89 @@
                   },
                   "required": [
                     "key"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown, revoked or expired key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over 120 requests a minute for this key, counted across all instances.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/version": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "The running Sightline version (package version, git commit and build date when the image recorded them), edition (community or enterprise) and licence, whether a newer release is published for this edition (from the cached weekly update check; never sends anything about this install), and the list-price version calculations use (a synced AWS Price List version or the prices bundled with this build). Any valid key.",
+        "description": "Any valid key.",
+        "operationId": "getversion",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "$ref": "#/components/schemas/VersionInfo"
+                    }
+                  },
+                  "required": [
+                    "version"
                   ]
                 }
               }
@@ -5565,6 +5648,127 @@
           "name",
           "prefix",
           "scopes"
+        ]
+      },
+      "VersionInfo": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Sightline version (semver), from the build.",
+            "examples": [
+              "0.1.0"
+            ]
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Short git commit of the build, when recorded."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buildDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO 8601 timestamp (UTC).",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edition": {
+            "type": "string",
+            "enum": [
+              "community",
+              "enterprise"
+            ],
+            "description": "Edition in effect: enterprise only with a valid licence."
+          },
+          "build": {
+            "type": "string",
+            "enum": [
+              "community",
+              "enterprise"
+            ],
+            "description": "Code in this build (Enterprise builds include ee/)."
+          },
+          "licence": {
+            "type": "string",
+            "description": "AGPL-3.0-only, or Sightline Enterprise licence."
+          },
+          "licenceExpiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO 8601 timestamp (UTC).",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updateAvailable": {
+            "type": "boolean",
+            "description": "A newer release is published for this edition (cached weekly check)."
+          },
+          "latestVersion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Latest published version for this edition, when known."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pricing": {
+            "type": "object",
+            "description": "List prices calculations use right now.",
+            "properties": {
+              "version": {
+                "type": "string",
+                "description": "Synced price version, or bundled-<date>."
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "synced",
+                  "bundled"
+                ]
+              },
+              "asOf": {
+                "type": "string",
+                "description": "Calendar day, YYYY-MM-DD.",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "required": [
+              "version",
+              "source",
+              "asOf"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "commit",
+          "buildDate",
+          "edition",
+          "build",
+          "licence",
+          "licenceExpiresAt",
+          "updateAvailable",
+          "latestVersion",
+          "pricing"
         ]
       },
       "FilterInput": {

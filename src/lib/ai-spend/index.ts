@@ -2,7 +2,7 @@
  * AI Spend: collect (sources) → dedupe/reconcile/summarise → scenarios → opportunities.
  */
 import type { Finding } from "@/lib/scan-engine/types";
-import { BEDROCK_PRICES } from "./pricing";
+import { bedrockPrices } from "./pricing";
 import { emitAiSpendOpportunities } from "./opportunities";
 import { enabledAiSpendSources } from "./registry";
 import { deriveUsage, summariseAiSpend } from "./summarise";
@@ -11,7 +11,7 @@ import { lookbackRange } from "./sources/bedrock";
 import type { AiSpendCollectContext, AiSpendRecord, AiSpendResult, AiSpendSource, AiSpendTarget } from "./types";
 
 export * from "./types";
-export { BEDROCK_PRICES, lookupPrice, estimateTokenCost, cheaperSameFamily } from "./pricing";
+export { BEDROCK_PRICES, bedrockPrices, lookupPrice, estimateTokenCost, cheaperSameFamily } from "./pricing";
 export { runScenario, forecastSpend } from "./scenarios";
 export type { ScenarioRequest, ScenarioResult } from "./scenarios";
 export { PLANNED_AI_SPEND_SOURCES } from "./registry";
@@ -56,7 +56,7 @@ function finish(
     usage,
     opportunities,
     findings,
-    priceTable: { version: BEDROCK_PRICES.version, source: BEDROCK_PRICES.source, kind: "list-prices", models: BEDROCK_PRICES.models.length },
+    priceTable: { version: bedrockPrices().version, source: bedrockPrices().source, kind: "list-prices", models: bedrockPrices().models.length },
     attributionTags: ctx.attributionTags,
     ...(ctx.invocationLogs ? { invocationLogs: ctx.invocationLogs } : {}),
   };

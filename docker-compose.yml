@@ -7,7 +7,13 @@ name: sightline
 services:
   sightline:
     image: ${SIGHTLINE_IMAGE:-ghcr.io/civilisedcoder/sightline:latest}
-    build: .
+    # Building from source (docker compose up -d --build) records the commit and build
+    # date shown on the About page: SIGHTLINE_BUILD_SHA=$(git rev-parse --short HEAD).
+    build:
+      context: .
+      args:
+        SIGHTLINE_BUILD_SHA: ${SIGHTLINE_BUILD_SHA:-}
+        SIGHTLINE_BUILD_DATE: ${SIGHTLINE_BUILD_DATE:-}
     restart: unless-stopped
     ports:
       - "${SIGHTLINE_PORT:-3000}:3000"
@@ -18,6 +24,10 @@ services:
       SIGHTLINE_PUBLIC_URL: ${SIGHTLINE_PUBLIC_URL:-http://localhost:3000}
       SIGHTLINE_CURRENCY: ${SIGHTLINE_CURRENCY:-USD}
       AWS_REGION: ${AWS_REGION:-us-east-1}
+      # Weekly AWS/LLM price refresh and update check (docs/pricing-data.md, docs/upgrading.md).
+      # Set either to "off" for air-gapped installs.
+      SIGHTLINE_PRICING_SYNC: ${SIGHTLINE_PRICING_SYNC:-on}
+      SIGHTLINE_UPDATE_CHECK: ${SIGHTLINE_UPDATE_CHECK:-on}
       # Real scans need read-only AWS credentials. Prefer an instance/task role; for a
       # laptop, mount your AWS config read-only and pick a profile (see docs/quickstart.md):
       # AWS_PROFILE: sightline-read-only

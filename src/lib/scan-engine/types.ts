@@ -282,4 +282,6 @@ export interface ScanResult {
   scanRun: ScanRun;
   /** AI Spend (Bedrock first): records, summary, usage for scenarios. */
   aiSpend?: import("@/lib/ai-spend/types").AiSpendResult;
+  /** List prices every saving in this scan used (synced price version or the bundled tables). */
+  pricing?: import("@/lib/pricing/types").PricingStamp;
 }

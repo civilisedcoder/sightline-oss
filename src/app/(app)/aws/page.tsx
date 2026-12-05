@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PricesAsOf } from "@/app/_components/product/PricesAsOf";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { scopeResultToModule } from "@/lib/modules/scope";
@@ -29,6 +30,7 @@ export default function AwsOverviewPage() {
           {result && (
             <p className="muted small last-scanned" data-testid="last-scanned">
               Last scanned <time dateTime={result.scannedAt}>{lastScannedLabel(result.scannedAt)}</time>
+              <PricesAsOf pricing={result.pricing} />
             </p>
           )}
         </div>

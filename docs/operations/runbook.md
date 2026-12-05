@@ -24,7 +24,9 @@ For people who run a self-hosted Sightline: deploy, upgrade, backup and restore,
 
 ## 2. Upgrade
 
-1. Read the release's PR list for new migrations (`db/migrations/NNN_*.sql`) and new environment variables.
+Step-by-step commands for Compose, Helm and plain Kubernetes, rollback and moving to Enterprise are in [Upgrading Sightline](../upgrading.md). **About** (sidebar) shows the running version and whether a newer one is out.
+
+1. Read the release notes (their **Upgrading** section) for new migrations (`db/migrations/NNN_*.sql`) and new environment variables.
 2. Back up first (section 3).
 3. Deploy the new build to one instance. Its first database call applies pending migrations in order, and migrations are additive. Then roll the other instances. Old instances keep working against the new schema while the rollout runs.
 4. Check: `npm test` passes on the release tag, the app starts, **Admin → Schedule** shows the last runs, and the audit log chain verifies (**Admin → Audit log**).
@@ -117,6 +119,10 @@ For the full per-variable defaults, CI/provider settings and test-only controls,
 | `SIGHTLINE_KMS_KEY_ID`, `SIGHTLINE_KMS_REGION`, `SIGHTLINE_ENCRYPTION_KEY`, `SIGHTLINE_IAC_ALLOW_LOCAL_SEAL` | Encryption at rest (local seal is for dev/demo only) |
 | `SIGHTLINE_ENCRYPTION_KEY_PREVIOUS`, `SIGHTLINE_KMS_KEY_ID_PREVIOUS` | Read-only previous keys (comma-separated) during a rotation |
 | `SIGHTLINE_CRON_SECRET`, `SIGHTLINE_URL` | Scheduler token secret; `SIGHTLINE_URL` is the app URL the scheduler Lambda and cron examples call |
+| `SIGHTLINE_PRICING_SYNC`, `SIGHTLINE_PRICING_SYNC_CRON`, `SIGHTLINE_PRICING_SYNC_INTERVAL_HOURS`, `SIGHTLINE_PRICING_REGIONS`, `SIGHTLINE_PRICING_BEDROCK_REGIONS`, `SIGHTLINE_PRICING_AWS_BASE_URL`, `SIGHTLINE_PRICING_FEED_URL`, `SIGHTLINE_PRICING_MAX_CHANGED_PCT`, `SIGHTLINE_PRICING_CHANGE_THRESHOLD_PCT`, `SIGHTLINE_PRICING_MAX_MISSING_PCT` | Weekly list-price refresh: mode (`on`/`external`/`off`), schedule, regions, Price List mirror, LLM price feed, guard limits ([pricing-data.md](../pricing-data.md)) |
+| `SIGHTLINE_UPDATE_CHECK`, `SIGHTLINE_UPDATE_URL`, `SIGHTLINE_UPDATE_CHECK_INTERVAL_HOURS` | Weekly release check (`off` to disable; Enterprise release feed URL) ([upgrading.md](../upgrading.md)) |
+| `SIGHTLINE_BACKGROUND_JOBS` | `off` stops the in-process scheduler (price sync and release check); use the cron endpoint instead |
+| `SIGHTLINE_IMAGE`, `SIGHTLINE_BUILD_SHA`, `SIGHTLINE_BUILD_DATE`, `SIGHTLINE_BAKED_BUILD_SHA`, `SIGHTLINE_BAKED_BUILD_DATE` | Compose image to run; commit and build time shown on the About page (Docker build args; the `BAKED` names are set by the build, not by operators) |
 | `SIGHTLINE_SCANNER_ROLE_ARN`, `SIGHTLINE_SCANNER_PRINCIPAL_ARN`, `SIGHTLINE_MEMBER_ROLE_NAME`, `SIGHTLINE_REGIONS`, `SIGHTLINE_REGION_CONCURRENCY`, `SIGHTLINE_ACCOUNT_CONCURRENCY`, `SIGHTLINE_CFN_TEMPLATE_URL`, `SIGHTLINE_EC2_IDLE_LOOKBACK_HOURS`, `SIGHTLINE_CURRENCY`, `SIGHTLINE_COMMITMENTS` | AWS scanning |
 | `SIGHTLINE_CUR_DATABASE`, `SIGHTLINE_CUR_TABLE`, `SIGHTLINE_CUR_WORKGROUP`, `SIGHTLINE_CUR_REGION` | CUR 2.0 via Athena |
 | `SIGHTLINE_AI_SOURCES`, `SIGHTLINE_AI_LOOKBACK_DAYS`, `SIGHTLINE_AI_ATTRIBUTION_TAGS` | AI-spend collectors |

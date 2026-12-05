@@ -1,5 +1,6 @@
 "use client";
 
+import { PricesAsOf } from "@/app/_components/product/PricesAsOf";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchLatestScan, lastScannedLabel, postScan } from "@/app/_components/product/useLive";
 import type { CostOpportunity, ScanResult } from "@/lib/scan-engine";
@@ -178,6 +179,7 @@ export default function OpportunitiesPage() {
       {result && (
         <p className="muted small last-scanned" data-testid="last-scanned">
           Last scanned <time dateTime={result.scannedAt}>{lastScannedLabel(result.scannedAt)}</time>
+              <PricesAsOf pricing={result.pricing} />
         </p>
       )}
 

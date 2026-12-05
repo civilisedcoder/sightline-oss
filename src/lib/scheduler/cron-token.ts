@@ -11,7 +11,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { getPlatformStore, type PlatformStore } from "@/lib/platform/store";
 
-export const CRON_JOBS = ["scan", "alerts", "digest", "iac", "all"] as const;
+export const CRON_JOBS = ["scan", "alerts", "digest", "iac", "pricing", "updates", "all"] as const;
 export type CronJob = (typeof CRON_JOBS)[number];
 export const CRON_HEADER = "x-sightline-cron";
 const SKEW_S = 300;

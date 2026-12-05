@@ -79,6 +79,9 @@ app.kubernetes.io/component: {{ .component }}
   {{- if not .Values.secrets.encryptionKey }}
     {{- fail "Set secrets.encryptionKey (openssl rand -base64 32) or existingSecret." }}
   {{- end }}
+  {{- if and .Values.pricingSync.cronJob.enabled (not .Values.secrets.cronSecret) }}
+    {{- fail "pricingSync.cronJob needs secrets.cronSecret (32+ random characters) or existingSecret with a cron-secret key." }}
+  {{- end }}
   {{- if and .Values.postgresql.enabled (not .Values.secrets.postgresPassword) }}
     {{- fail "Set secrets.postgresPassword (or existingSecret with a postgres-password key) when postgresql.enabled is true." }}
   {{- end }}
