@@ -24,7 +24,7 @@ describe("pricing: schedule and settings", () => {
     assert.ok(c.regions.includes("ap-south-1") && c.regions.includes("us-east-1"));
     assert.ok(c.bedrockRegions.includes("us-west-2"));
     assert.equal(c.awsBaseUrl, "https://pricing.us-east-1.amazonaws.com");
-    assert.match(c.feedUrl!, /^https:\/\/raw\.githubusercontent\.com\/.+\/llm-prices\.jws$/);
+    assert.match(c.feedUrl!, /^https:\/\/signalcost\.com\/sightline\/pricing\/llm-prices\.jws$/);
     assert.deepEqual(c.warnings, []);
   });
 

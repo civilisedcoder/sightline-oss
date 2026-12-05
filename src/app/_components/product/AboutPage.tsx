@@ -136,7 +136,6 @@ export function AboutPage() {
           about once a week (last checked {utc(a.update.checkedAt)}). The check is a plain download of the latest release; nothing about this installation is sent. Images: <code>{a.update.image}</code>.
         </p>
         {admin && a.update.error && <p className="muted small">Last check failed: {a.update.error}</p>}
-        {admin && a.update.placeholder && <p className="muted small">SIGHTLINE_UPDATE_URL is not set: set it to the release feed URL from your Sightline Enterprise welcome pack.</p>}
       </section>
 
       {admin && (

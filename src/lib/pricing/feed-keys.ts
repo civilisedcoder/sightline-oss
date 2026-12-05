@@ -8,10 +8,25 @@
  * signing key"). There is deliberately no env override, so a deployment can't
  * be pointed at prices signed by someone else.
  *
- * "spf-dev-2026-12" is the development key generated for the first feed. It
- * must be replaced by a production key held offline (KMS / HSM) before GA:
- * add the new kid here, re-sign the feed with it, then drop the dev kid.
+ * "spf-prod-2026-12" is the production key. Its private half lives only in the
+ * SIGHTLINE_PRICING_FEED_KEY GitHub Actions secret (and an offline copy), and
+ * signs the feed in .github/workflows/pricing-feed.yml.
+ *
+ * "spf-dev-2026-12" is the development key used by tests and local work. It is
+ * trusted only when NODE_ENV is not "production" (next build and the container
+ * image set it), so a production build never accepts dev-signed prices.
+ * To rotate: add the new kid, re-sign, release, then drop the old kid.
  */
-export const FEED_PUBLIC_KEYS: Readonly<Record<string, string>> = {
+const PROD_KEYS: Readonly<Record<string, string>> = {
+  "spf-prod-2026-12": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAG1zeUc0Yfo6PwgO12ciyXnNHPITRK2bspYX7oSZQBU8=\n-----END PUBLIC KEY-----",
+};
+
+export const DEV_FEED_PUBLIC_KEYS: Readonly<Record<string, string>> = {
   "spf-dev-2026-12": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAw0v6CaBJrf8bDe9Kau8XDpyN5/jcwREf08HRSXCjuP4=\n-----END PUBLIC KEY-----",
 };
+
+export function feedPublicKeys(nodeEnv: string | undefined): Readonly<Record<string, string>> {
+  return nodeEnv === "production" ? PROD_KEYS : { ...PROD_KEYS, ...DEV_FEED_PUBLIC_KEYS };
+}
+
+export const FEED_PUBLIC_KEYS: Readonly<Record<string, string>> = feedPublicKeys(process.env.NODE_ENV);

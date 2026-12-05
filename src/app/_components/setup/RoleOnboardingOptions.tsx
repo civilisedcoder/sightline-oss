@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { ROLE_TEMPLATE_FILE_NAME, cloudFormationCli, consoleSteps, launchStackUrl, validateRoleOptions } from "@/lib/setup/role-onboarding";
+import { ROLE_TEMPLATE_FILE_NAME, cloudFormationCli, consoleSteps, launchStackUrl, scannerPrincipalWarning, validateRoleOptions } from "@/lib/setup/role-onboarding";
 import { DEFAULT_ENABLE_BEDROCK, prettyJson, rolePermissionPolicies, roleTrustPolicy } from "@/lib/setup/role-policies";
 
 interface RoleKit {
   externalId: string | null;
   scannerPrincipalArn: string;
   scannerPrincipalConfigured: boolean;
+  scannerPrincipalKind?: "role" | "user" | "root" | "other" | null;
   region: string;
   appRegion?: string;
   templateUrl: string | null;
@@ -128,6 +129,11 @@ export function RoleOnboardingOptions({
 
       {kitError && <p className="small field-error">{kitError}</p>}
       {kit && !externalId && <p className="small muted">Generate an External ID above first; it is filled into every option below.</p>}
+      {kit && scannerPrincipalWarning(kit.scannerPrincipalKind) && (
+        <p className="small notice warn" role="alert" data-testid="root-principal-warning">
+          <strong>Root account credentials detected.</strong> {scannerPrincipalWarning(kit.scannerPrincipalKind)}
+        </p>
+      )}
       {kit && !kit.scannerPrincipalConfigured && (
         <p className="small notice warn" role="status">
           Sightline couldn&apos;t work out which AWS identity it runs as, so the trusted principal is left as a placeholder. Give the server AWS credentials (for example mount

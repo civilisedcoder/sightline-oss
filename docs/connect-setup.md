@@ -42,6 +42,7 @@ Optional CUR permits restricted Athena execution/results-prefix writes; optional
 |---|---|
 | AssumeRole denied | Trust principal, identical External ID, runtime sts:AssumeRole permission, SCP/boundary and correct role |
 | No scanner principal shown | Set the server's scanner principal; the placeholder must not be trusted |
+| "Root account credentials detected" on the setup page | Sightline is running with the AWS account root user's credentials. Root can't call `sts:AssumeRole`, so the read-only role can't be used. Run Sightline as an IAM role (EC2 instance profile, ECS task role, EKS service account) or an IAM user, or set `SIGHTLINE_SCANNER_PRINCIPAL_ARN` to that role or user, then reload. Stop using root credentials: they have full access to the account. |
 | CE denied/no figures | Billing account, Cost Explorer enabled, role CE actions and propagation time |
 | Partial scan | Per-account/per-region errors, opt-in regions and optional service permissions |
 | Fixture result | This is sample data, not a real-account validation |

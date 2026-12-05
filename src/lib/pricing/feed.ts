@@ -9,7 +9,7 @@ import type { LlmPrice, LlmPriceTable } from "@/lib/llm-prices";
 import { FEED_TYP, verifySigned } from "./signed";
 import { arr, DATE_RE, HTTPS_RE, ISO_RE, num, obj, SchemaError, str } from "./validate";
 
-export const DEFAULT_FEED_URL = "https://raw.githubusercontent.com/civilisedcoder/sightline-oss/main/pricing/feed/llm-prices.jws";
+export const DEFAULT_FEED_URL = "https://signalcost.com/sightline/pricing/llm-prices.jws";
 export const FEED_VERSION_RE = /^\d{4}-\d{2}-\d{2}\.\d{1,4}$/;
 
 export interface PriceFeed {

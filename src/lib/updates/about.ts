@@ -25,7 +25,7 @@ export async function aboutInfo(store: PlatformStore, opts: { admin: boolean }) 
       helmChart: u.latest?.helmChart ?? OSS_CHART,
       releasesUrl: u.channel === "enterprise" ? null : `https://github.com/${OSS_REPO}/releases`,
       // Source URL and errors are for admins only.
-      ...(opts.admin ? { source: u.url, error: u.error ?? null, placeholder: u.placeholder } : {}),
+      ...(opts.admin ? { source: u.url, error: u.error ?? null } : {}),
     },
     pricing: pricingStamp(),
   };

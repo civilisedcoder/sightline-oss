@@ -17,7 +17,6 @@ export interface AboutInfo {
     releasesUrl: string | null;
     source?: string;
     error?: string | null;
-    placeholder?: boolean;
   };
   pricing: { version: string; source: "synced" | "bundled"; asOf: string };
 }

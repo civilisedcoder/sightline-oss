@@ -20,7 +20,7 @@ About once a week, Sightline checks for a newer release of **your edition**:
 | Edition | Checks | Images |
 |---|---|---|
 | Community | the public GitHub releases of `civilisedcoder/sightline-oss` (`api.github.com`) | `ghcr.io/civilisedcoder/sightline:<version>`, chart `oci://ghcr.io/civilisedcoder/charts/sightline` |
-| Enterprise | the signed Sightline Enterprise release feed at `SIGHTLINE_UPDATE_URL` (from your welcome pack) | the Enterprise registry named in that feed |
+| Enterprise | the signed release manifest at `https://signalcost.com/sightline/enterprise/releases/latest.jws` (override with `SIGHTLINE_UPDATE_URL`) | `ghcr.io/civilisedcoder/sightline-enterprise:<version>` (registry access comes with your Enterprise licence) |
 
 When a newer version is out, admins see a banner with the release notes, the new image tag and a link to these steps, and the sidebar shows "<version> available". The banner can be dismissed per version.
 
@@ -70,7 +70,7 @@ helm upgrade sightline oci://ghcr.io/civilisedcoder/charts/sightline --version 0
 kubectl -n sightline rollout status deploy/sightline
 ```
 
-The chart's `appVersion` sets the image tag. Use `--set image.tag=0.3.0` only to run a different image than the chart's default. Enterprise: set `image.repository` to your Enterprise image, as given in the release feed or welcome pack.
+The chart's `appVersion` sets the image tag. Use `--set image.tag=0.3.0` only to run a different image than the chart's default. Enterprise: set `image.repository` to `ghcr.io/civilisedcoder/sightline-enterprise`.
 
 ## Plain Kubernetes manifests
 
@@ -98,9 +98,9 @@ kubectl -n sightline rollout status deployment/sightline
 Enterprise is the same application with the `ee/` features and a licence:
 
 1. Back up as above.
-2. Switch the image to the Enterprise image from your welcome pack (Compose `SIGHTLINE_IMAGE`, Helm `image.repository` / `image.tag`), and keep the same database, volume and secrets.
+2. Switch the image to `ghcr.io/civilisedcoder/sightline-enterprise` (Compose `SIGHTLINE_IMAGE`, Helm `image.repository` / `image.tag`), and keep the same database, volume and secrets.
 3. Set the licence: `SIGHTLINE_LICENSE_KEY` (or `SIGHTLINE_LICENSE_FILE` pointing at a mounted secret).
-4. Set `SIGHTLINE_UPDATE_URL` to the Enterprise release feed URL from your welcome pack, so update checks follow Enterprise releases.
+4. Nothing to set for update checks: an Enterprise build follows the Enterprise release manifest by default. Set `SIGHTLINE_UPDATE_URL` only to use a mirror.
 5. Start it. **About** should show **Enterprise** with your licensee and expiry. All Community data stays as it was.
 
 Going back to Community works the same way in reverse. Enterprise-only data stays in the database unused, and comes back if you return.

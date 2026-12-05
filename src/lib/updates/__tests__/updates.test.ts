@@ -35,7 +35,7 @@ describe("updates: version and build info", () => {
 });
 
 describe("updates: release check", () => {
-  it("config: Community → GitHub releases of the public repo; Enterprise → signed manifest (placeholder until set); opt-out", () => {
+  it("config: Community → GitHub releases of the public repo; Enterprise → signed manifest on signalcost.com; opt-out", () => {
     const oss = updateConfig("community", {});
     assert.equal(oss.url, OSS_RELEASES_URL);
     assert.equal(oss.format, "github");
@@ -44,9 +44,9 @@ describe("updates: release check", () => {
     const ee = updateConfig("enterprise", {});
     assert.equal(ee.url, ENTERPRISE_MANIFEST_URL);
     assert.equal(ee.format, "manifest");
-    assert.equal(ee.placeholder, true);
+    assert.equal(ee.url, "https://signalcost.com/sightline/enterprise/releases/latest.jws");
     const custom = updateConfig("enterprise", { SIGHTLINE_UPDATE_URL: "https://updates.example.com/latest.jws" });
-    assert.equal(custom.placeholder, false);
+    assert.equal(custom.url, "https://updates.example.com/latest.jws");
     assert.equal(updateConfig("community", { SIGHTLINE_UPDATE_CHECK: "off" }).enabled, false);
     assert.equal(updateConfig("community", { SIGHTLINE_UPDATE_URL: "http://evil.example/x" }).url, OSS_RELEASES_URL);
   });

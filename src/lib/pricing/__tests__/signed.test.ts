@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { FEED_TYP, MANIFEST_TYP, SignatureError, verifySigned } from "@/lib/pricing/signed";
 import { compareFeedVersions, parseFeed, verifyFeed } from "@/lib/pricing/feed";
-import { FEED_PUBLIC_KEYS } from "@/lib/pricing/feed-keys";
+import { FEED_PUBLIC_KEYS, feedPublicKeys } from "@/lib/pricing/feed-keys";
 import { SchemaError } from "@/lib/pricing/validate";
 import { ANTHROPIC_API_PRICES } from "@/lib/llm-prices";
 import { testKey } from "./helpers";
@@ -63,5 +63,16 @@ describe("pricing: signed feed and manifests", () => {
     const src = parseFeed(fs.readFileSync("pricing/feed/llm-prices.json", "utf8"));
     assert.equal(f.version, src.version, "pricing/feed/llm-prices.jws is stale: npm run pricing:sign -- feed --key … --kid …");
     assert.deepEqual(f.tables, src.tables);
+  });
+
+  it("the committed feed is signed with the production key, and production builds never trust the dev key", async () => {
+    const fs = await import("node:fs");
+    const jws = fs.readFileSync("pricing/feed/llm-prices.jws", "utf8").trim();
+    const header = JSON.parse(Buffer.from(jws.split(".")[0], "base64url").toString());
+    assert.equal(header.kid, "spf-prod-2026-12");
+    assert.deepEqual(Object.keys(feedPublicKeys("production")), ["spf-prod-2026-12"]);
+    assert.ok("spf-dev-2026-12" in feedPublicKeys("test"));
+    // Verifies with production keys alone.
+    await verifyFeed(jws, feedPublicKeys("production"));
   });
 });

@@ -155,4 +155,31 @@ describe("role onboarding: console steps match the CloudFormation template", () 
     assert.equal(d.headers.get("cache-control"), "no-store");
     assert.equal((await tpl(req("/api/setup/llm/role-template", { cookie: admin }), ctx("llm"))).status, 404);
   });
+
+  it("warns when the scanner principal is the account root user, and only then", async () => {
+    const { scannerPrincipalWarning } = await import("@/lib/setup/role-onboarding");
+    assert.match(scannerPrincipalWarning("root") ?? "", /root user can't assume roles/);
+    assert.match(scannerPrincipalWarning("root") ?? "", /IAM role/);
+    for (const k of ["role", "user", "other", null, undefined]) assert.equal(scannerPrincipalWarning(k), null);
+
+    freshStores();
+    const { cookieFor, req } = await import("@/lib/platform/__tests__/helpers");
+    const { GET: kit } = await import("@/app/api/setup/[module]/role-kit/route");
+    const ctx = { params: Promise.resolve({ module: "aws" }) };
+    const admin = await cookieFor("admin");
+    const saved = process.env.SIGHTLINE_SCANNER_PRINCIPAL_ARN;
+    try {
+      process.env.SIGHTLINE_SCANNER_PRINCIPAL_ARN = "arn:aws:iam::111122223333:root";
+      const root = (await (await kit(req("/api/setup/aws/role-kit", { cookie: admin }), ctx)).json()) as { scannerPrincipalKind: string; scannerPrincipalConfigured: boolean };
+      assert.equal(root.scannerPrincipalKind, "root");
+      assert.equal(scannerPrincipalWarning(root.scannerPrincipalKind) !== null, true);
+      process.env.SIGHTLINE_SCANNER_PRINCIPAL_ARN = "arn:aws:iam::111122223333:role/SightlineScanner";
+      const role = (await (await kit(req("/api/setup/aws/role-kit", { cookie: admin }), ctx)).json()) as { scannerPrincipalKind: string };
+      assert.equal(role.scannerPrincipalKind, "role");
+      assert.equal(scannerPrincipalWarning(role.scannerPrincipalKind), null);
+    } finally {
+      if (saved === undefined) delete process.env.SIGHTLINE_SCANNER_PRINCIPAL_ARN;
+      else process.env.SIGHTLINE_SCANNER_PRINCIPAL_ARN = saved;
+    }
+  });
 });

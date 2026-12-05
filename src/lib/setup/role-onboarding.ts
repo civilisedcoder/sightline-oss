@@ -84,6 +84,16 @@ export function isValidTemplateUrl(u: string | undefined): u is string {
  * principal prefilled. Null when no valid https S3 template URL is configured
  * (SIGHTLINE_CFN_TEMPLATE_URL) — the UI then offers download and CLI instead.
  */
+/**
+ * Warning for the setup page when the scanner principal (who Sightline runs as)
+ * is the AWS account root user. Root can't call sts:AssumeRole, so a read-only
+ * role trusting it can't be used; null for every other principal kind.
+ */
+export function scannerPrincipalWarning(kind: string | null | undefined): string | null {
+  if (kind !== "root") return null;
+  return "Sightline is running as the AWS account root user. The root user can't assume roles, so the read-only role you create here can't be used by it. Run Sightline as an IAM role (an EC2 instance profile, ECS task role or EKS service account) or as an IAM user, or set SIGHTLINE_SCANNER_PRINCIPAL_ARN to the ARN of an IAM role or user, then reload. Avoid using root credentials at all: they have full access to the account.";
+}
+
 export function launchStackUrl(input: { templateUrl?: string; region: string; externalId?: string; scannerPrincipalArn?: string; roleName?: string; enableBedrock?: boolean }): string | null {
   if (!isValidTemplateUrl(input.templateUrl)) return null;
   const region = isValidRegion(input.region) ? input.region : "us-east-1";

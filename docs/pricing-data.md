@@ -74,13 +74,13 @@ The sync makes plain HTTPS GET requests, without credentials or identifiers, to:
 | Host | Why |
 |---|---|
 | `pricing.us-east-1.amazonaws.com` | AWS Price List region indexes and offer files |
-| `raw.githubusercontent.com` | the signed Sightline LLM price feed |
+| `signalcost.com` | the signed Sightline LLM price feed (`/sightline/pricing/llm-prices.jws`) |
 
 Restricted networks:
 
 - **Proxy**: Node 22.21+ honours `HTTPS_PROXY` / `NO_PROXY` when `NODE_USE_ENV_PROXY=1` is set.
 - **Mirror**: set `SIGHTLINE_PRICING_AWS_BASE_URL` to a mirror that serves the same paths as `https://pricing.us-east-1.amazonaws.com` (`/offers/v1.0/aws/<Offer>/current/region_index.json` and the `index.csv` files it points to). `https` is required, except `http` to localhost.
-- **Feed**: `SIGHTLINE_PRICING_FEED_URL` points at a copy of the signed feed (it is verified the same way wherever it comes from), or `off`.
+- **Feed**: the default is `https://signalcost.com/sightline/pricing/llm-prices.jws`. `SIGHTLINE_PRICING_FEED_URL` points at a copy of the signed feed (it is verified the same way wherever it comes from), or `off`.
 - **Air-gapped**: `SIGHTLINE_PRICING_SYNC=off`; upgrade Sightline to get newer bundled prices.
 
 ## The signed price feed
@@ -93,4 +93,21 @@ Maintainers publish a new feed with:
 npm run pricing:sign -- feed --key /secure/location/feed-signing-key.pem --kid <key id>
 ```
 
-The private key never goes into the repository: the script refuses a key inside the checkout, `*.pem` is ignored by git, and the release export rejects private key blocks. The production feed key is held offline by the Sightline maintainers. It is separate from the licence-signing key and is used only to sign the feed and Enterprise release manifests.
+The private key never goes into the repository: the script refuses a key inside the checkout, `*.pem` is ignored by git, and the release export rejects private key blocks. It is separate from the licence-signing key and is used only to sign the feed and Enterprise release manifests.
+
+### Keys
+
+| Key id | Where it is trusted | Private half |
+|---|---|---|
+| `spf-prod-2026-12` | every build | the `SIGHTLINE_PRICING_FEED_KEY` secret of the private Sightline repository, plus an offline copy held by the maintainers |
+| `spf-dev-2026-12` | tests and local development only: it is dropped when `NODE_ENV=production` (`next build`, the container image), so a production install never accepts dev-signed prices | a throwaway key on a maintainer machine |
+
+To rotate: add the new key id to `src/lib/pricing/feed-keys.ts`, update the secret, re-sign and release, then drop the old key id in a later release (installs still on the old release keep working until they upgrade).
+
+### Publishing
+
+1. Edit `pricing/feed/llm-prices.json` (bump `version` and `issuedAt`) and merge to `main`.
+2. The *Sign price feed* workflow (`.github/workflows/pricing-feed.yml`, private repository only, never exported) signs it with the production key, commits the new `pricing/feed/llm-prices.jws`, and uploads both files as the `sightline-pricing-feed` artifact.
+3. Copy `llm-prices.json` and `llm-prices.jws` to `public/sightline/pricing/` in the SignalCost website repository and deploy. They are served at `https://signalcost.com/sightline/pricing/`. Installs fetch the `.jws` (the `.json` is the readable source).
+
+Installs verify the signature and the schema on every download, so a bad copy on the host is rejected rather than trusted.

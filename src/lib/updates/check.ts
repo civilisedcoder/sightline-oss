@@ -6,9 +6,9 @@
  *    answer costs nothing).
  *  - Enterprise builds fetch a release manifest signed with the Sightline
  *    feed key (same JWS construction as the price feed), from
- *    SIGHTLINE_UPDATE_URL or the default below. The default is a PLACEHOLDER
- *    until the manifest is hosted (e.g. on signalcost.com); until then the
- *    check fails quietly and the UI simply shows no update.
+ *    SIGHTLINE_UPDATE_URL or the default below (hosted on signalcost.com). If
+ *    the manifest can't be fetched or fails verification the check fails
+ *    quietly and the UI simply shows no update.
  *
  * Weekly, cached in the platform store, opt-out with SIGHTLINE_UPDATE_CHECK=off.
  * No telemetry: a plain GET with a generic User-Agent; no version, install id,
@@ -26,9 +26,9 @@ export const OSS_REPO = "civilisedcoder/sightline-oss";
 export const OSS_RELEASES_URL = `https://api.github.com/repos/${OSS_REPO}/releases/latest`;
 export const OSS_IMAGE = "ghcr.io/civilisedcoder/sightline";
 export const OSS_CHART = "oci://ghcr.io/civilisedcoder/charts/sightline";
-/** PLACEHOLDER: where the signed Enterprise release manifest will be hosted. Not live yet (see docs/upgrading.md). */
+/** Where the signed Enterprise release manifest is hosted (override with SIGHTLINE_UPDATE_URL). See docs/upgrading.md. */
 export const ENTERPRISE_MANIFEST_URL = "https://signalcost.com/sightline/enterprise/releases/latest.jws";
-/** PLACEHOLDER: Enterprise image name until the manifest supplies one. */
+/** Enterprise image, used when the manifest does not name one. */
 export const ENTERPRISE_IMAGE = "ghcr.io/civilisedcoder/sightline-enterprise";
 const STATE_KEY = "update-check";
 const RETRY_MS = 24 * 3_600_000;
@@ -47,8 +47,6 @@ export interface UpdateConfig {
   url: string;
   format: "github" | "manifest";
   intervalHours: number;
-  /** True when the URL is the documented placeholder (Enterprise, not configured). */
-  placeholder: boolean;
 }
 
 export interface UpdateState {
@@ -65,7 +63,6 @@ export interface UpdateStatus extends UpdateState {
   enabled: boolean;
   current: string;
   updateAvailable: boolean;
-  placeholder: boolean;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -78,7 +75,7 @@ export function updateConfig(channel: Edition, env: Env = process.env): UpdateCo
   const url = custom ?? (channel === "enterprise" ? ENTERPRISE_MANIFEST_URL : OSS_RELEASES_URL);
   const format = /^https:\/\/api\.github\.com\/repos\/[\w.-]+\/[\w.-]+\/releases\/latest$/.test(url) ? "github" : "manifest";
   const h = Number(env.SIGHTLINE_UPDATE_CHECK_INTERVAL_HOURS);
-  return { enabled: !off, channel, url, format, intervalHours: Number.isFinite(h) && h >= 1 && h <= 24 * 90 ? h : 168, placeholder: !custom && channel === "enterprise" };
+  return { enabled: !off, channel, url, format, intervalHours: Number.isFinite(h) && h >= 1 && h <= 24 * 90 ? h : 168 };
 }
 
 /** Validate a GitHub "latest release" response. */
@@ -123,7 +120,7 @@ export async function loadUpdateState(store: PlatformStore): Promise<UpdateState
 export function updateStatus(cfg: UpdateConfig, state: UpdateState | undefined, current = VERSION): UpdateStatus {
   const s: UpdateState = state && state.channel === cfg.channel && state.url === cfg.url ? state : { channel: cfg.channel, url: cfg.url };
   const cmp = s.latest ? compareSemver(s.latest.version, current) : null;
-  return { ...s, enabled: cfg.enabled, current, updateAvailable: cfg.enabled && cmp !== null && cmp > 0, placeholder: cfg.placeholder };
+  return { ...s, enabled: cfg.enabled, current, updateAvailable: cfg.enabled && cmp !== null && cmp > 0 };
 }
 
 /** Due weekly after a success; a day after a failure. */

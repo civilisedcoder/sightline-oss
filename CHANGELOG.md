@@ -8,7 +8,7 @@ Each release section starts with an **Upgrading** subsection when anything must 
 
 ### Upgrading
 
-- Nothing to do by hand. New optional settings: `SIGHTLINE_PRICING_SYNC` (default `on`) and `SIGHTLINE_UPDATE_CHECK` (default on). Air-gapped installs should set both to `off`. Outbound HTTPS to `pricing.us-east-1.amazonaws.com`, `raw.githubusercontent.com` and `api.github.com` is used when they are on.
+- Nothing to do by hand. New optional settings: `SIGHTLINE_PRICING_SYNC` (default `on`) and `SIGHTLINE_UPDATE_CHECK` (default on). Air-gapped installs should set both to `off`. Outbound HTTPS to `pricing.us-east-1.amazonaws.com`, `signalcost.com` and `api.github.com` is used when they are on.
 
 ### Added
 

@@ -265,7 +265,8 @@ export function onboardingRegion(selected: readonly string[] | undefined, env: R
 }
 
 export async function roleKit(store: ScanStore, m: SetupModuleId, request?: Request) {
-  const scanner = (await resolveScannerPrincipal()).arn ?? SCANNER_PRINCIPAL_PLACEHOLDER;
+  const principal = await resolveScannerPrincipal();
+  const scanner = principal.arn ?? SCANNER_PRINCIPAL_PLACEHOLDER;
   let externalId: string | null = null;
   let region = "us-east-1";
   let templateUrl: string | undefined;
@@ -290,6 +291,7 @@ export async function roleKit(store: ScanStore, m: SetupModuleId, request?: Requ
     externalId,
     scannerPrincipalArn: scanner,
     scannerPrincipalConfigured: !scanner.includes("YOUR_"),
+    scannerPrincipalKind: principal.kind,
     appRegion: appAwsRegion(),
     region,
     templateUrl: isValidTemplateUrl(templateUrl) ? templateUrl : null,
