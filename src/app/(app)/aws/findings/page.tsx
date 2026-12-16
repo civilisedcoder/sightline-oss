@@ -253,6 +253,8 @@ export default function FindingsPage() {
           Export API (CSV)
         </button>
         {result && (
+          <details className="scan-meta">
+            <summary>Scan details</summary>
           <span className="meta">
             mode={result.mode} · scope={result.scope ?? "account"} · credentialMode=
             {result.credentialMode} ·{" "}
@@ -265,10 +267,11 @@ export default function FindingsPage() {
             {filterLabel ? ` in ${filterLabel}` : ""} · scanned{" "}
             {new Date(result.scannedAt).toLocaleString("en-GB")}
           </span>
+          </details>
         )}
       </div>
 
-      {result?.scanRun && <ScanRunPanel run={result.scanRun} />}
+      {result?.scanRun && <ScanRunPanel run={result.scanRun} opportunities={result.opportunities} />}
 
       {result && (
         <div className="card severity-summary" aria-label="Severity summary">

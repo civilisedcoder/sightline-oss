@@ -8,6 +8,7 @@
  * Pure and isomorphic (no Node APIs): safe in client components.
  */
 import { CUSTOMER_ROLE_MODEL } from "./generated/customer-role-template";
+import { BEDROCK_ROLE_MODEL } from "./generated/bedrock-role-template";
 
 type Json = Record<string, unknown>;
 
@@ -35,6 +36,14 @@ export const ROLE_TEMPLATE = CUSTOMER_ROLE_MODEL as unknown as RoleTemplateModel
 export const DEFAULT_ROLE_NAME = String(ROLE_TEMPLATE.parameters.RoleName?.Default ?? "SightlineReadOnly");
 export const DEFAULT_ENABLE_BEDROCK = String(ROLE_TEMPLATE.parameters.EnableBedrock?.Default ?? "true") === "true";
 
+/** The LLM module's dedicated Bedrock read-only role (deploy/llm-bedrock-role/sightline-bedrock-read-only-role.yaml). */
+export const LLM_ROLE_TEMPLATE = BEDROCK_ROLE_MODEL as unknown as RoleTemplateModel;
+export const LLM_DEFAULT_ROLE_NAME = String(LLM_ROLE_TEMPLATE.parameters.RoleName?.Default ?? "SightlineBedrockReadOnly");
+
+/** Which module's role the policies are derived for. */
+export type RoleModule = "aws" | "llm";
+const templateFor = (m: RoleModule): RoleTemplateModel => (m === "llm" ? LLM_ROLE_TEMPLATE : ROLE_TEMPLATE);
+
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
 interface Ctx {
@@ -43,9 +52,9 @@ interface Ctx {
   partition: string;
 }
 
-function evalCondition(name: string, ctx: Ctx): boolean {
-  const c = ROLE_TEMPLATE.conditions[name];
-  return Boolean(evalValue(c, ctx));
+function evalCondition(name: string, ctx: Ctx, model: RoleTemplateModel): boolean {
+  const c = model.conditions[name];
+  return Boolean(evalValue(c, ctx, model));
 }
 
 function sub(template: string, ctx: Ctx): string {
@@ -58,8 +67,8 @@ function sub(template: string, ctx: Ctx): string {
 }
 
 /** Resolve CFN intrinsics for the subset the customer-role template uses. */
-export function evalValue(v: unknown, ctx: Ctx): unknown {
-  if (Array.isArray(v)) return v.map((x) => evalValue(x, ctx)).filter((x) => x !== NO_VALUE);
+export function evalValue(v: unknown, ctx: Ctx, model: RoleTemplateModel = ROLE_TEMPLATE): unknown {
+  if (Array.isArray(v)) return v.map((x) => evalValue(x, ctx, model)).filter((x) => x !== NO_VALUE);
   if (!isObj(v)) return v;
   if ("Ref" in v) {
     const r = String(v.Ref);
@@ -73,21 +82,21 @@ export function evalValue(v: unknown, ctx: Ctx): unknown {
     if (typeof s === "string") return sub(s, ctx);
     if (Array.isArray(s)) {
       const vars = (s[1] ?? {}) as Record<string, unknown>;
-      return String(s[0]).replace(/\$\{([^}]+)\}/g, (m, key: string) => (key in vars ? String(evalValue(vars[key], ctx)) : sub(m, ctx)));
+      return String(s[0]).replace(/\$\{([^}]+)\}/g, (m, key: string) => (key in vars ? String(evalValue(vars[key], ctx, model)) : sub(m, ctx)));
     }
   }
   if ("Fn::Equals" in v) {
-    const [a, b] = (v["Fn::Equals"] as unknown[]).map((x) => evalValue(x, ctx));
+    const [a, b] = (v["Fn::Equals"] as unknown[]).map((x) => evalValue(x, ctx, model));
     return String(a) === String(b);
   }
-  if ("Fn::Not" in v) return !evalValue((v["Fn::Not"] as unknown[])[0], ctx);
+  if ("Fn::Not" in v) return !evalValue((v["Fn::Not"] as unknown[])[0], ctx, model);
   if ("Fn::If" in v) {
     const [cond, t, f] = v["Fn::If"] as [string, unknown, unknown];
-    return evalValue(evalCondition(cond, ctx) ? t : f, ctx);
+    return evalValue(evalCondition(cond, ctx, model) ? t : f, ctx, model);
   }
   const out: Json = {};
   for (const [k, x] of Object.entries(v)) {
-    const e = evalValue(x, ctx);
+    const e = evalValue(x, ctx, model);
     if (e !== NO_VALUE) out[k] = e;
   }
   return out;
@@ -95,12 +104,12 @@ export function evalValue(v: unknown, ctx: Ctx): unknown {
 
 const NO_VALUE = Symbol("AWS::NoValue");
 
-function ctxFor(o: RoleOptions): Ctx {
+function ctxFor(o: RoleOptions, m: RoleModule = "aws"): Ctx {
   return {
     params: {
       ExternalId: o.externalId,
       ScannerPrincipalArn: o.scannerPrincipalArn,
-      RoleName: o.roleName ?? DEFAULT_ROLE_NAME,
+      RoleName: o.roleName ?? (m === "llm" ? LLM_DEFAULT_ROLE_NAME : DEFAULT_ROLE_NAME),
       EnableBedrock: (o.enableBedrock ?? DEFAULT_ENABLE_BEDROCK) ? "true" : "false",
       BedrockInvocationLogBucket: o.bedrockInvocationLogBucket ?? "",
     },
@@ -110,8 +119,8 @@ function ctxFor(o: RoleOptions): Ctx {
 }
 
 /** Trust policy of the role (who may assume it, with the External ID condition). */
-export function roleTrustPolicy(o: RoleOptions): Json {
-  return evalValue(ROLE_TEMPLATE.role.AssumeRolePolicyDocument, ctxFor(o)) as Json;
+export function roleTrustPolicy(o: RoleOptions, m: RoleModule = "aws"): Json {
+  return evalValue(templateFor(m).role.AssumeRolePolicyDocument, ctxFor(o, m), templateFor(m)) as Json;
 }
 
 export interface RolePolicy {
@@ -120,8 +129,8 @@ export interface RolePolicy {
 }
 
 /** Permissions policies attached to the role (inline in the template), conditions resolved. */
-export function rolePermissionPolicies(o: RoleOptions): RolePolicy[] {
-  const resolved = evalValue(ROLE_TEMPLATE.role.Policies, ctxFor(o)) as { PolicyName: string; PolicyDocument: Json }[];
+export function rolePermissionPolicies(o: RoleOptions, m: RoleModule = "aws"): RolePolicy[] {
+  const resolved = evalValue(templateFor(m).role.Policies, ctxFor(o, m), templateFor(m)) as { PolicyName: string; PolicyDocument: Json }[];
   return resolved.map((p) => ({ name: p.PolicyName, document: p.PolicyDocument }));
 }
 

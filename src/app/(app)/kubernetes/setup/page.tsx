@@ -8,7 +8,7 @@ export default function Page() {
         <h1>Kubernetes setup guide</h1>
         <p className="muted">Sightline reads cost from OpenCost running inside your cluster. Sightline gets no Kubernetes credentials and never writes to the cluster. Full details: <code>deploy/kubernetes/opencost/README.md</code>.</p>
       </header>
-      <ol className="setup-steps">
+      <ol className="setup-steps numbered-headings">
         <li>
           <h2>1. Install OpenCost with Sightline&apos;s values</h2>
           <pre><code>{`helm repo add opencost https://opencost.github.io/opencost-helm-chart

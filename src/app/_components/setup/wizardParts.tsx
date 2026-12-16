@@ -211,11 +211,14 @@ export function WizardErrors({ errors }: { errors: Record<string, string> }) {
   const list = Object.entries(errors);
   if (!list.length) return null;
   return (
-    <ul className="wizard-errors small" aria-live="polite">
+    <div className="wizard-todo small">
+      <p className="wizard-todo-title">To continue:</p>
+    <ul className="wizard-errors" aria-live="polite">
       {list.map(([k, v]) => (
         <li key={k}>{v}</li>
       ))}
     </ul>
+    </div>
   );
 }
 

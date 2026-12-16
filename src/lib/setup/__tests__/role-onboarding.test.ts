@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { parseCfnYaml } from "../cfn-parse";
-import { embeddedModule, EMBEDDED_FILE } from "../../../../scripts/generate-role-template";
+import { embeddedModule, EMBEDDED_FILE, LLM_EMBEDDED_FILE, LLM_TEMPLATE_FILE } from "../../../../scripts/generate-role-template";
 import { cloudFormationCli, consoleSteps, launchStackUrl, prefilledTemplate, isValidTemplateUrl } from "../role-onboarding";
 import { DEFAULT_ENABLE_BEDROCK, evalValue, rolePermissionPolicies, roleTrustPolicy, ROLE_TEMPLATE } from "../role-policies";
 import { freshStores } from "@/lib/platform/__tests__/helpers";
@@ -116,7 +116,8 @@ describe("role onboarding: console steps match the CloudFormation template", () 
     const cli = cloudFormationCli({ scannerPrincipalArn: PRINCIPAL, externalId: "sl-abc" });
     assert.match(cli, /aws cloudformation deploy/);
     assert.match(cli, /--stack-name sightline-read-only/);
-    assert.match(cli, /--parameter-overrides 'ExternalId=sl-abc' 'ScannerPrincipalArn=arn:aws:iam::111122223333:role\/SightlineScanner'/);
+    assert.match(cli, /--parameter-overrides 'ExternalId=sl-abc'/);
+    assert.match(cli, /'ScannerPrincipalArn=arn:aws:iam::111122223333:role\/SightlineScanner'/);
     assert.match(cli, /--capabilities CAPABILITY_NAMED_IAM/);
     assert.match(cli, /OutputKey=='RoleArn'/);
   });
@@ -153,7 +154,17 @@ describe("role onboarding: console steps match the CloudFormation template", () 
     assert.equal(d.status, 200);
     assert.match(d.headers.get("content-disposition") ?? "", /sightline-read-only-role\.yaml/);
     assert.equal(d.headers.get("cache-control"), "no-store");
-    assert.equal((await tpl(req("/api/setup/llm/role-template", { cookie: admin }), ctx("llm"))).status, 404);
+    // The LLM guide offers the same CloudFormation download for its dedicated Bedrock role.
+    assert.equal((await tpl(req("/api/setup/llm/role-template"), ctx("llm"))).status, 401);
+    assert.equal((await tpl(req("/api/setup/llm/role-template", { cookie: await cookieFor("editor") }), ctx("llm"))).status, 403);
+    const l = await tpl(req("/api/setup/llm/role-template?logsBucket=bedrock-logs", { cookie: admin }), ctx("llm"));
+    assert.equal(l.status, 200);
+    assert.match(l.headers.get("content-disposition") ?? "", /sightline-bedrock-read-only-role\.yaml/);
+    const lt = await l.text();
+    assert.match(lt, /SightlineBedrockReadOnlyRole:/);
+    assert.match(lt, /Default: 'bedrock-logs'/);
+    assert.doesNotMatch(lt, /ec2:DescribeVolumes/);
+    assert.equal((await tpl(req("/api/setup/k8s/role-template", { cookie: admin }), ctx("k8s"))).status, 404);
   });
 
   it("warns when the scanner principal is the account root user, and only then", async () => {
@@ -181,5 +192,69 @@ describe("role onboarding: console steps match the CloudFormation template", () 
       if (saved === undefined) delete process.env.SIGHTLINE_SCANNER_PRINCIPAL_ARN;
       else process.env.SIGHTLINE_SCANNER_PRINCIPAL_ARN = saved;
     }
+  });
+});
+
+describe("LLM setup: dedicated Bedrock role onboarding (CloudFormation / Terraform / console)", () => {
+  const o = { scannerPrincipalArn: PRINCIPAL, externalId: "sl-abc" };
+
+  it("the embedded Bedrock template is generated from deploy/llm-bedrock-role", () => {
+    const src = readFileSync(path.join(process.cwd(), LLM_TEMPLATE_FILE), "utf8");
+    assert.equal(
+      readFileSync(path.join(process.cwd(), LLM_EMBEDDED_FILE), "utf8"),
+      embeddedModule(src, LLM_TEMPLATE_FILE, "SightlineBedrockReadOnlyRole", "BEDROCK_ROLE_TEMPLATE_YAML", "BEDROCK_ROLE_MODEL"),
+      "run npm run role-template"
+    );
+  });
+
+  it("prefills the Bedrock template, keeping resources byte-identical", () => {
+    const src = readFileSync(path.join(process.cwd(), LLM_TEMPLATE_FILE), "utf8");
+    const out = prefilledTemplate(o, "llm");
+    assert.match(out, /Default: 'sl-abc'/);
+    assert.match(out, new RegExp(`Default: '${PRINCIPAL.replace(/\//g, "/")}'`));
+    assert.equal(out.slice(out.indexOf("\nResources:")), src.slice(src.indexOf("\nResources:")));
+    // The AWS template is unchanged by the module switch.
+    assert.equal(prefilledTemplate(o), prefilledTemplate(o, "aws"));
+    assert.match(prefilledTemplate(o), /SightlineReadOnlyRole:/);
+  });
+
+  it("console-step policies match the Bedrock template and grant no EC2/IAM/S3 reads", () => {
+    const t = parseCfnYaml(readFileSync(path.join(process.cwd(), LLM_TEMPLATE_FILE), "utf8")) as Json;
+    const role = (t.Resources as Record<string, { Properties: Json }>).SightlineBedrockReadOnlyRole!.Properties;
+    const policies = rolePermissionPolicies(o, "llm");
+    const fromTemplate = (role.Policies as Json[]).filter((p) => "PolicyName" in p);
+    assert.equal(policies.length, fromTemplate.length);
+    assert.deepEqual(policies[0]!.document, fromTemplate[0]!.PolicyDocument);
+    assert.deepEqual(roleTrustPolicy(o, "llm"), role.AssumeRolePolicyDocument && {
+      ...(role.AssumeRolePolicyDocument as Json),
+      Statement: [
+        {
+          Effect: "Allow",
+          Principal: { AWS: PRINCIPAL },
+          Action: "sts:AssumeRole",
+          Condition: { StringEquals: { "sts:ExternalId": "sl-abc" } },
+        },
+      ],
+    });
+    const actions = JSON.stringify(policies);
+    for (const a of ["ec2:", "iam:", "s3:", "bedrock:InvokeModel"]) assert.ok(!actions.includes(a), a);
+    const withLogs = rolePermissionPolicies({ ...o, bedrockInvocationLogBucket: "logs" }, "llm");
+    assert.equal(withLogs.length, 2);
+    assert.equal(withLogs[1]!.name, "SightlineBedrockInvocationLogsRead");
+  });
+
+  it("CLI, stack name and console steps use the Bedrock role", () => {
+    const cli = cloudFormationCli({ ...o, region: "eu-west-1", module: "llm" });
+    assert.match(cli, /--stack-name sightline-bedrock-read-only/);
+    assert.match(cli, /--template-file sightline-bedrock-read-only-role\.yaml/);
+    assert.doesNotMatch(cli, /EnableBedrock=/);
+    // One parameter per line, so the block stays readable without sideways scrolling.
+    assert.match(cli, /--parameter-overrides 'ExternalId=sl-abc' [^'']*\n +'ScannerPrincipalArn=/);
+    const steps = JSON.stringify(consoleSteps(o, "llm"));
+    assert.ok(steps.includes("SightlineBedrockReadOnly"));
+    assert.ok(!steps.includes("SightlineReadOnly "));
+    const url = launchStackUrl({ templateUrl: "https://example-bucket.s3.amazonaws.com/bedrock.yaml", region: "us-east-1", externalId: "sl-abc", module: "llm", enableBedrock: false });
+    assert.match(url ?? "", /stackName=sightline-bedrock-read-only/);
+    assert.doesNotMatch(url ?? "", /EnableBedrock/);
   });
 });

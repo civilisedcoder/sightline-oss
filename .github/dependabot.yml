@@ -8,6 +8,9 @@ updates:
       # Node.js types follow the runtime major (22), not the latest release.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint (via eslint-config-next) supports TypeScript < 6.1; stay on 6.x until it supports 7.
+      - dependency-name: "typescript"
+        versions: [">=7"]
     groups:
       aws-sdk:
         patterns: ["@aws-sdk/*"]

@@ -12,6 +12,42 @@ const PAYMENTS = Object.keys(PAY_LABEL) as Payment[];
 const pct = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}%`);
 
 /** RI / Savings Plans coverage, utilisation and purchase recommendations (recommend only). */
+/**
+ * Warnings that share the same reason ("<report>: <reason>") are shown once as a summary,
+ * with the affected reports listed behind a disclosure, instead of one banner per report.
+ */
+function CommitmentWarnings({ warnings }: { warnings: readonly string[] }) {
+  const groups = new Map<string, string[]>();
+  for (const w of warnings) {
+    const i = w.indexOf(": ");
+    const label = i > 0 ? w.slice(0, i) : "";
+    const reason = i > 0 ? w.slice(i + 2) : w;
+    groups.set(reason, [...(groups.get(reason) ?? []), label]);
+  }
+  return (
+    <>
+      {[...groups].map(([reason, labels]) => (
+        <div key={reason} className="notice warn" role="note">
+          {labels.length <= 1 ? (
+            labels[0] ? `${labels[0]}: ${reason}` : reason
+          ) : (
+            <details className="disclosure">
+              <summary>
+                {labels.length} commitment reports could not be loaded: {reason}
+              </summary>
+              <ul className="small">
+                {labels.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function CommitmentsView() {
   const [term, setTerm] = useState<Term>("ONE_YEAR");
   const [payment, setPayment] = useState<Payment>("NO_UPFRONT");
@@ -58,11 +94,7 @@ export function CommitmentsView() {
       {data && (
         <>
           {data.source === "fixture" && <div className="demo-banner">Demo recommendations, not your account.</div>}
-          {data.warnings.map((w) => (
-            <div key={w} className="notice warn" role="note">
-              {w}
-            </div>
-          ))}
+          <CommitmentWarnings warnings={data.warnings} />
           <section className="stats" aria-label="Coverage and utilisation">
             <div className="stat">
               <div className="stat-label">Savings Plans coverage</div>

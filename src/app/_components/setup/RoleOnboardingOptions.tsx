@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { ROLE_TEMPLATE_FILE_NAME, cloudFormationCli, consoleSteps, launchStackUrl, scannerPrincipalWarning, validateRoleOptions } from "@/lib/setup/role-onboarding";
+import { ROLE_KINDS, cloudFormationCli, consoleSteps, launchStackUrl, scannerPrincipalWarning, validateRoleOptions } from "@/lib/setup/role-onboarding";
 import { DEFAULT_ENABLE_BEDROCK, prettyJson, rolePermissionPolicies, roleTrustPolicy } from "@/lib/setup/role-policies";
 
 interface RoleKit {
@@ -75,7 +75,10 @@ export function RoleOnboardingOptions({
   const [tab, setTab] = useState<Tab>("cloudformation");
   const [kit, setKit] = useState<RoleKit | null>(null);
   const [kitError, setKitError] = useState<string | null>(null);
-  const [bedrock, setBedrock] = useState(DEFAULT_ENABLE_BEDROCK);
+  const llm = module === "llm";
+  const kind = ROLE_KINDS[module];
+  // The dedicated Bedrock role has no EnableBedrock parameter: it is Bedrock-only by design.
+  const [bedrock, setBedrock] = useState(llm ? true : DEFAULT_ENABLE_BEDROCK);
   const [logsBucket, setLogsBucket] = useState("");
   const baseId = useId();
 
@@ -100,17 +103,17 @@ export function RoleOnboardingOptions({
     () => ({ externalId, scannerPrincipalArn: scanner, enableBedrock: bedrock, bedrockInvocationLogBucket: logsBucket.trim() }),
     [externalId, scanner, bedrock, logsBucket]
   );
-  const launch = kit?.templateUrl ? launchStackUrl({ ...opts, templateUrl: kit.templateUrl, region }) : null;
-  const cli = cloudFormationCli({ ...opts, region });
-  const trust = prettyJson(roleTrustPolicy(opts));
-  const policies = rolePermissionPolicies(opts);
-  const steps = consoleSteps(opts);
+  const launch = kit?.templateUrl ? launchStackUrl({ ...opts, templateUrl: kit.templateUrl, region, module }) : null;
+  const cli = cloudFormationCli({ ...opts, region, module });
+  const trust = prettyJson(roleTrustPolicy(opts, module));
+  const policies = rolePermissionPolicies(opts, module);
+  const steps = consoleSteps(opts, module);
   const problems = validateRoleOptions(opts);
-  const downloadHref = `/api/setup/aws/role-template?bedrock=${bedrock ? 1 : 0}${logsBucket.trim() ? `&logsBucket=${encodeURIComponent(logsBucket.trim())}` : ""}`;
+  const downloadHref = `/api/setup/${module}/role-template?bedrock=${bedrock ? 1 : 0}${logsBucket.trim() ? `&logsBucket=${encodeURIComponent(logsBucket.trim())}` : ""}`;
 
   return (
     <div className="role-onboarding">
-      <div className="tabs" role="tablist" aria-label="How to create the read-only role">
+      <div className="tabs" role="tablist" aria-label={llm ? "How to create the Bedrock read-only role" : "How to create the read-only role"}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -149,10 +152,12 @@ export function RoleOnboardingOptions({
       {tab !== "terraform" && (
         <fieldset className="wizard-fieldset role-options">
           <legend>Role options (same as the template parameters)</legend>
+          {!llm && (
           <label className="check-pill">
             <input type="checkbox" checked={bedrock} onChange={(e) => setBedrock(e.target.checked)} />
             <span>Include read-only Bedrock listing (EnableBedrock, default on) for the LLM module</span>
           </label>
+          )}
           <label className="field">
             <span className="field-label">Optional: Bedrock invocation-log bucket (BedrockInvocationLogBucket)</span>
             <input type="text" value={logsBucket} onChange={(e) => setLogsBucket(e.target.value)} placeholder="my-bedrock-logs" autoComplete="off" spellCheck={false} />
@@ -178,7 +183,7 @@ export function RoleOnboardingOptions({
                 </p>
               )}
               <div>
-                <a className="button small" href={downloadHref} download={ROLE_TEMPLATE_FILE_NAME}>
+                <a className="button small" href={downloadHref} download={kind.fileName}>
                   Download template
                 </a>
                 <p className="small muted">
@@ -187,7 +192,7 @@ export function RoleOnboardingOptions({
               </div>
               <div>
                 <p className="small muted">
-                  Save the downloaded <code>{ROLE_TEMPLATE_FILE_NAME}</code> first, then run this from the folder you saved it in (the command reads <code>--template-file {ROLE_TEMPLATE_FILE_NAME}</code>).
+                  Save the downloaded <code>{kind.fileName}</code> first, then run this from the folder you saved it in (the command reads <code>--template-file {kind.fileName}</code>).
                   It creates the stack in <code>{region}</code>.
                 </p>
                 <CopyBlock title="Or use the AWS CLI" text={cli} language="bash" />

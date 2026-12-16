@@ -1,6 +1,8 @@
 "use client";
 
 import type { AccountScanStatus, ScanRun } from "@/lib/scan-engine";
+import type { CostOpportunity } from "@/lib/scan-engine/cost-opportunity";
+import { savingsRunCounts } from "@/lib/scan-engine/savings-filter";
 
 export const ALL_REGIONS = "__all__";
 export const ALL_ACCOUNTS = "__all__";
@@ -140,7 +142,10 @@ export function RegionFilter(props: {
   );
 }
 
-function AccountsTable({ accounts, sym = "" }: { accounts: AccountScanStatus[]; sym?: string }) {
+/** Per-region / per-account opportunity counts with $0 hygiene left out (see savings-filter.ts). */
+type RunCounts = ReturnType<typeof savingsRunCounts> | null;
+
+function AccountsTable({ accounts, sym = "", counts = null }: { accounts: AccountScanStatus[]; sym?: string; counts?: RunCounts }) {
   return (
     <div className="table-wrap">
     <table className="opp-table run-table" aria-label="Accounts">
@@ -181,7 +186,7 @@ function AccountsTable({ accounts, sym = "" }: { accounts: AccountScanStatus[]; 
               {a.regionWarning && <div className="meta">{a.regionWarning}</div>}
             </td>
             <td>{a.counts.findings}</td>
-            <td>{a.counts.opportunities}</td>
+            <td>{counts ? counts.byAccount(a.accountId) : a.counts.opportunities}</td>
             <td className="money-cell">
               {sym}
               {a.potentialMonthlySaving.toFixed(2)}
@@ -205,8 +210,9 @@ function AccountsTable({ accounts, sym = "" }: { accounts: AccountScanStatus[]; 
   );
 }
 
-export function ScanRunPanel({ run, sym = "" }: { run: ScanRun; sym?: string }) {
-  if (run.scope === "organization") return <OrgScanRunPanel run={run} sym={sym} />;
+export function ScanRunPanel({ run, sym = "", opportunities }: { run: ScanRun; sym?: string; opportunities?: readonly CostOpportunity[] }) {
+  const counts: RunCounts = opportunities ? savingsRunCounts(opportunities) : null;
+  if (run.scope === "organization") return <OrgScanRunPanel run={run} sym={sym} counts={counts} />;
   return (
     <details className="card scan-run" open={run.status !== "succeeded"}>
       <summary>
@@ -217,7 +223,7 @@ export function ScanRunPanel({ run, sym = "" }: { run: ScanRun; sym?: string }) 
           {run.regionSource}) · {run.counts.regionsSucceeded} ok
           {run.counts.regionsPartial ? ` · ${run.counts.regionsPartial} partial` : ""}
           {run.counts.regionsFailed ? ` · ${run.counts.regionsFailed} failed` : ""} ·{" "}
-          {run.counts.findings} findings · {run.counts.opportunities} opportunities ·
+          {run.counts.findings} findings · {counts ? counts.total : run.counts.opportunities} opportunities ·
           concurrency {run.concurrency} · id {run.id.slice(0, 8)}
         </span>
       </summary>
@@ -226,6 +232,7 @@ export function ScanRunPanel({ run, sym = "" }: { run: ScanRun; sym?: string }) 
           <strong>Regions:</strong> {run.regionWarning}
         </p>
       )}
+      <div className="table-wrap">
       <table className="opp-table run-table">
         <thead>
           <tr>
@@ -261,7 +268,7 @@ export function ScanRunPanel({ run, sym = "" }: { run: ScanRun; sym?: string }) 
                 <span className={`badge run-${r.status}`}>{r.status}</span>
               </td>
               <td>{r.findingCount}</td>
-              <td>{r.opportunityCount}</td>
+              <td>{counts ? counts.byRegion(r.region, r.accountId) : r.opportunityCount}</td>
               <td>
                 {r.checksFailed}/{r.checksRun}
               </td>
@@ -273,11 +280,12 @@ export function ScanRunPanel({ run, sym = "" }: { run: ScanRun; sym?: string }) 
           ))}
         </tbody>
       </table>
+      </div>
     </details>
   );
 }
 
-function OrgScanRunPanel({ run, sym }: { run: ScanRun; sym: string }) {
+function OrgScanRunPanel({ run, sym, counts }: { run: ScanRun; sym: string; counts: RunCounts }) {
   const accounts = run.accounts ?? [];
   const org = run.organization;
   return (
@@ -291,7 +299,7 @@ function OrgScanRunPanel({ run, sym }: { run: ScanRun; sym: string }) {
           {run.counts.accountsPartial ? ` · ${run.counts.accountsPartial} partial` : ""}
           {run.counts.accountsFailed ? ` · ${run.counts.accountsFailed} failed` : ""} ·{" "}
           {run.regions.length} region{run.regions.length === 1 ? "" : "s"} ·{" "}
-          {run.counts.findings} findings · {run.counts.opportunities} opportunities · account
+          {run.counts.findings} findings · {counts ? counts.total : run.counts.opportunities} opportunities · account
           concurrency {run.accountConcurrency ?? "—"} × region concurrency {run.concurrency} · id{" "}
           {run.id.slice(0, 8)}
         </span>
@@ -313,7 +321,7 @@ function OrgScanRunPanel({ run, sym }: { run: ScanRun; sym: string }) {
           <strong>Accounts:</strong> {org.warning}
         </p>
       )}
-      <AccountsTable accounts={accounts} sym={sym} />
+      <AccountsTable accounts={accounts} sym={sym} counts={counts} />
     </details>
   );
 }

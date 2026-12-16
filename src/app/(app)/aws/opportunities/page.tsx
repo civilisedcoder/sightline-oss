@@ -29,11 +29,6 @@ import { summariseByAccount, summariseByRegion } from "@/lib/scan-engine/cost-op
 
 type SavingsFilter = "savings" | "hygiene" | "all";
 
-function evidenceText(evidence: CostOpportunity["evidence"][number]): string {
-  if (typeof evidence === "string") return evidence;
-  return evidence.summary;
-}
-
 const confidenceLabel = confidenceBand;
 
 export default function OpportunitiesPage() {
@@ -227,6 +222,8 @@ export default function OpportunitiesPage() {
           Download CSV
         </button>
         {result && (
+          <details className="scan-meta">
+            <summary>Scan details</summary>
           <span className="meta">
             mode={result.mode} · scope={result.scope ?? "account"} · credentialMode=
             {result.credentialMode} ·{" "}
@@ -239,10 +236,11 @@ export default function OpportunitiesPage() {
             {filterLabel ? ` in ${filterLabel}` : ""} · scanned{" "}
             {new Date(result.scannedAt).toLocaleString("en-GB")}
           </span>
+          </details>
         )}
       </div>
 
-      {result?.scanRun && <ScanRunPanel run={result.scanRun} sym={sym} />}
+      {result?.scanRun && <ScanRunPanel run={result.scanRun} sym={sym} opportunities={result.opportunities} />}
 
       {result?.billingWarning && (
         <div className="card" role="status">
@@ -482,17 +480,7 @@ export default function OpportunitiesPage() {
                   <td>{o.analysis.risk}</td>
                   <td className="recommendation-cell">
                     <div>{o.recommendation.summary}</div>
-                    <div className="meta">
-                      {evidenceText(o.evidence[0])}
-                    </div>
-                    {o.recommendation.implementation && (
-                      <div className="meta">
-                        <strong>Do:</strong> {o.recommendation.implementation}
-                      </div>
-                    )}
-                    <div className="meta">
-                      {o.checkId} · {o.status}
-                    </div>
+                    {o.status !== "open" && <div className="meta">{o.status}</div>}
                     <button type="button" className="link-button" onClick={() => setSelected(o)}>
                       Details{aiEnabled ? " & Explain" : ""} →
                     </button>

@@ -299,7 +299,19 @@ export async function roleKit(store: ScanStore, m: SetupModuleId, request?: Requ
 }
 
 /** Admin-only: the customer-role template with parameter defaults prefilled. */
-export async function prefilledRoleTemplate(store: ScanStore, opts: { enableBedrock?: boolean; bedrockInvocationLogBucket?: string } = {}): Promise<string> {
+export async function prefilledRoleTemplate(store: ScanStore, opts: { enableBedrock?: boolean; bedrockInvocationLogBucket?: string } = {}, m: SetupModuleId = "aws"): Promise<string> {
+  if (m === "llm") {
+    const l = await loadLlmSetup(store);
+    if (opts.bedrockInvocationLogBucket && !isValidLogBucket(opts.bedrockInvocationLogBucket)) throw new SetupError("Invalid bucket name.");
+    return prefilledTemplate(
+      {
+        externalId: l.bedrock.externalIdEnc ? (await openSecret(l.bedrock.externalIdEnc, LLM_EXTERNAL_ID_PURPOSE)).value : "",
+        scannerPrincipalArn: (await resolveScannerPrincipal()).arn ?? SCANNER_PRINCIPAL_PLACEHOLDER,
+        bedrockInvocationLogBucket: opts.bedrockInvocationLogBucket,
+      },
+      "llm"
+    );
+  }
   const s = await loadAwsSetup(store);
   const externalId = s.externalIdEnc ? (await openSecret(s.externalIdEnc, EXTERNAL_ID_PURPOSE)).value : "";
   if (opts.bedrockInvocationLogBucket && !isValidLogBucket(opts.bedrockInvocationLogBucket)) throw new SetupError("Invalid bucket name.");

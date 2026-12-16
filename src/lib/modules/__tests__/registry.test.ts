@@ -19,7 +19,7 @@ import { classifyPath } from "@/lib/auth/route-access";
 import { PAGE_TITLES } from "@/lib/page-titles";
 import type { CostOpportunity } from "@/lib/scan-engine/cost-opportunity";
 import type { ScanResult } from "@/lib/scan-engine/types";
-import { hygieneOpportunities, isZeroSaving } from "@/lib/scan-engine/savings-filter";
+import { hygieneOpportunities, isZeroSaving, savingsRunCounts } from "@/lib/scan-engine/savings-filter";
 
 const APP_DIR = path.join(process.cwd(), "src", "app", "(app)");
 
@@ -166,5 +166,22 @@ describe("platform (Home) sidebar nav", () => {
     assert.deepEqual(PLATFORM_NAV.map((n) => n.href), ["/app", "/ask", "/setup", "/admin", "/account"]);
     assert.equal(activeNavHref(PLATFORM_SIDEBAR_NAV, "/app"), "/app");
     assert.equal(activeNavHref(PLATFORM_SIDEBAR_NAV, "/admin/users"), "/admin");
+  });
+});
+
+describe("Scan run panel counts", () => {
+  it("leave out $0 hygiene and non-open opportunities, per region and per account", () => {
+    const a = opp("a", "idle", 12.5);
+    const zero = opp("zero", "idle", 0);
+    const tiny = opp("tiny", "idle", 0.004);
+    const dismissed = opp("dismissed", "idle", 40, "dismissed");
+    const other = { ...opp("other", "idle", 3), resource: { id: "other", type: "x", accountId: "222222222222", region: "eu-west-1", tags: {} } } as CostOpportunity;
+    const c = savingsRunCounts([a, zero, tiny, dismissed, other]);
+    assert.equal(c.total, 2);
+    assert.equal(c.byRegion("us-east-1"), 1);
+    assert.equal(c.byRegion("eu-west-1"), 1);
+    assert.equal(c.byRegion("eu-west-1", "111111111111"), 0);
+    assert.equal(c.byAccount("222222222222"), 1);
+    assert.equal(c.byAccount("111111111111"), 1);
   });
 });

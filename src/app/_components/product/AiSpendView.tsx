@@ -132,6 +132,8 @@ export function AiSpendView({
         </p>
       </section>
 
+      <details className="panel disclosure">
+      <summary>Spend breakdowns by owner, region and account</summary>
       <div className="grid-2">
         {s.byAttribution.length === 0 ? (
           <section className="panel">
@@ -158,6 +160,7 @@ export function AiSpendView({
       </div>
 
       {ai.invocationLogs && <InvocationLogsPanel logs={ai.invocationLogs} currency={c} />}
+      </details>
 
       <section className="panel" aria-labelledby="ai-trend">
         <div className="panel-head">

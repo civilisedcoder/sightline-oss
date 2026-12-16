@@ -103,6 +103,7 @@ export function PlatformHomeView({
         {[...MODULES].sort((a, b) => Number(isOn(b.id) && b.status === "active") - Number(isOn(a.id) && a.status === "active")).map((m) => {
           const t = s.modules.find((x) => x.id === m.id);
           const soon = m.status === "coming-soon";
+          if (soon) return null; // listed in the collapsed "Coming soon" section below
           if (!soon && !isOn(m.id)) {
             return (
               <article key={m.id} className="module-card setup-cta" data-testid={`module-${m.id}`}>
@@ -140,6 +141,23 @@ export function PlatformHomeView({
           );
         })}
       </div>
+      {MODULES.some((m) => m.status === "coming-soon") && (
+        <details className="disclosure coming-soon">
+          <summary>Coming soon: {MODULES.filter((m) => m.status === "coming-soon").map((m) => m.name).join(", ")}</summary>
+          <div className="module-grid">
+            {MODULES.filter((m) => m.status === "coming-soon").map((m) => (
+              <article key={m.id} className="module-card soon" data-testid={`module-${m.id}`}>
+                <div className="module-card-head">
+                  <span className="module-icon" aria-hidden="true">{m.icon}</span>
+                  <h3>{m.name}</h3>
+                  <span className="badge">Coming soon</span>
+                </div>
+                <p className="muted small">{m.tagline}</p>
+              </article>
+            ))}
+          </div>
+        </details>
+      )}
     </>
   );
 }

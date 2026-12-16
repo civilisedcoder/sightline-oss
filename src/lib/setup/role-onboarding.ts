@@ -5,10 +5,21 @@
  * CloudFormation template model (./role-policies.ts). Pure, isomorphic.
  */
 import { CUSTOMER_ROLE_TEMPLATE_YAML } from "./generated/customer-role-template";
-import { DEFAULT_ROLE_NAME, isValidExternalId, isValidLogBucket, isValidRoleName, type RoleOptions } from "./role-policies";
+import { BEDROCK_ROLE_TEMPLATE_YAML } from "./generated/bedrock-role-template";
+import { DEFAULT_ROLE_NAME, LLM_DEFAULT_ROLE_NAME, isValidExternalId, isValidLogBucket, isValidRoleName, type RoleModule, type RoleOptions } from "./role-policies";
+
+export type { RoleModule };
 
 export const ROLE_TEMPLATE_FILE_NAME = "sightline-read-only-role.yaml";
 export const CFN_STACK_NAME = "sightline-read-only";
+export const LLM_ROLE_TEMPLATE_FILE_NAME = "sightline-bedrock-read-only-role.yaml";
+export const LLM_CFN_STACK_NAME = "sightline-bedrock-read-only";
+
+/** Per-module template, file and stack names. */
+export const ROLE_KINDS: Record<RoleModule, { template: string; fileName: string; stackName: string; defaultRoleName: string; policyName: string }> = {
+  aws: { template: CUSTOMER_ROLE_TEMPLATE_YAML, fileName: ROLE_TEMPLATE_FILE_NAME, stackName: CFN_STACK_NAME, defaultRoleName: DEFAULT_ROLE_NAME, policyName: "SightlineReadOnly" },
+  llm: { template: BEDROCK_ROLE_TEMPLATE_YAML, fileName: LLM_ROLE_TEMPLATE_FILE_NAME, stackName: LLM_CFN_STACK_NAME, defaultRoleName: LLM_DEFAULT_ROLE_NAME, policyName: "SightlineBedrockReadOnly" },
+};
 
 const yamlQuote = (v: string) => `'${v.replace(/'/g, "''")}'`;
 
@@ -17,15 +28,16 @@ const yamlQuote = (v: string) => `'${v.replace(/'/g, "''")}'`;
  * ScannerPrincipalArn, RoleName, EnableBedrock, BedrockInvocationLogBucket).
  * Only the Parameters block changes; resources are byte-identical.
  */
-export function prefilledTemplate(o: RoleOptions): string {
+export function prefilledTemplate(o: RoleOptions, m: RoleModule = "aws"): string {
+  const kind = ROLE_KINDS[m];
   const values: Record<string, string | undefined> = {
     ExternalId: o.externalId || undefined,
     ScannerPrincipalArn: o.scannerPrincipalArn && !o.scannerPrincipalArn.includes("YOUR_") ? o.scannerPrincipalArn : undefined,
-    RoleName: o.roleName && o.roleName !== DEFAULT_ROLE_NAME ? o.roleName : undefined,
+    RoleName: o.roleName && o.roleName !== kind.defaultRoleName ? o.roleName : undefined,
     EnableBedrock: o.enableBedrock === undefined ? undefined : o.enableBedrock ? "true" : "false",
     BedrockInvocationLogBucket: o.bedrockInvocationLogBucket || undefined,
   };
-  const lines = CUSTOMER_ROLE_TEMPLATE_YAML.split("\n");
+  const lines = kind.template.split("\n");
   const out: string[] = [];
   let section = "";
   let param: string | null = null;
@@ -94,38 +106,41 @@ export function scannerPrincipalWarning(kind: string | null | undefined): string
   return "Sightline is running as the AWS account root user. The root user can't assume roles, so the read-only role you create here can't be used by it. Run Sightline as an IAM role (an EC2 instance profile, ECS task role or EKS service account) or as an IAM user, or set SIGHTLINE_SCANNER_PRINCIPAL_ARN to the ARN of an IAM role or user, then reload. Avoid using root credentials at all: they have full access to the account.";
 }
 
-export function launchStackUrl(input: { templateUrl?: string; region: string; externalId?: string; scannerPrincipalArn?: string; roleName?: string; enableBedrock?: boolean }): string | null {
+export function launchStackUrl(input: { templateUrl?: string; region: string; externalId?: string; scannerPrincipalArn?: string; roleName?: string; enableBedrock?: boolean; module?: RoleModule }): string | null {
   if (!isValidTemplateUrl(input.templateUrl)) return null;
   const region = isValidRegion(input.region) ? input.region : "us-east-1";
-  const params = new URLSearchParams({ templateURL: input.templateUrl, stackName: CFN_STACK_NAME });
+  const m = input.module ?? "aws";
+  const params = new URLSearchParams({ templateURL: input.templateUrl, stackName: ROLE_KINDS[m].stackName });
   if (input.externalId) params.set("param_ExternalId", input.externalId);
   if (input.scannerPrincipalArn && !input.scannerPrincipalArn.includes("YOUR_")) params.set("param_ScannerPrincipalArn", input.scannerPrincipalArn);
-  if (input.roleName && input.roleName !== DEFAULT_ROLE_NAME) params.set("param_RoleName", input.roleName);
-  if (input.enableBedrock !== undefined) params.set("param_EnableBedrock", input.enableBedrock ? "true" : "false");
+  if (input.roleName && input.roleName !== ROLE_KINDS[m].defaultRoleName) params.set("param_RoleName", input.roleName);
+  if (m === "aws" && input.enableBedrock !== undefined) params.set("param_EnableBedrock", input.enableBedrock ? "true" : "false");
   return `https://console.aws.amazon.com/cloudformation/home?region=${encodeURIComponent(region)}#/stacks/quickcreate?${params.toString()}`;
 }
 
 const shQuote = (v: string) => `'${v.replace(/'/g, `'\\''`)}'`;
 
 /** `aws cloudformation deploy` with parameter overrides and CAPABILITY_NAMED_IAM. */
-export function cloudFormationCli(o: RoleOptions & { region?: string }): string {
+export function cloudFormationCli(o: RoleOptions & { region?: string; module?: RoleModule }): string {
+  const m = o.module ?? "aws";
+  const kind = ROLE_KINDS[m];
   const overrides = [
     `ExternalId=${o.externalId || "<EXTERNAL_ID>"}`,
     `ScannerPrincipalArn=${o.scannerPrincipalArn && !o.scannerPrincipalArn.includes("YOUR_") ? o.scannerPrincipalArn : "<SCANNER_PRINCIPAL_ARN>"}`,
   ];
-  if (o.roleName && o.roleName !== DEFAULT_ROLE_NAME) overrides.push(`RoleName=${o.roleName}`);
-  if (o.enableBedrock !== undefined) overrides.push(`EnableBedrock=${o.enableBedrock ? "true" : "false"}`);
+  if (o.roleName && o.roleName !== kind.defaultRoleName) overrides.push(`RoleName=${o.roleName}`);
+  if (m === "aws" && o.enableBedrock !== undefined) overrides.push(`EnableBedrock=${o.enableBedrock ? "true" : "false"}`);
   if (o.bedrockInvocationLogBucket) overrides.push(`BedrockInvocationLogBucket=${o.bedrockInvocationLogBucket}`);
   const region = o.region && isValidRegion(o.region) ? ` \\\n  --region ${o.region}` : "";
   return [
     `aws cloudformation deploy \\`,
-    `  --stack-name ${CFN_STACK_NAME} \\`,
-    `  --template-file ${ROLE_TEMPLATE_FILE_NAME} \\`,
-    `  --parameter-overrides ${overrides.map(shQuote).join(" ")} \\`,
+    `  --stack-name ${kind.stackName} \\`,
+    `  --template-file ${kind.fileName} \\`,
+    `  --parameter-overrides ${overrides.map(shQuote).join(" \\\n    ")} \\`,
     `  --capabilities CAPABILITY_NAMED_IAM${region}`,
     ``,
-    `aws cloudformation describe-stacks --stack-name ${CFN_STACK_NAME} \\`,
-    `  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text${region}`,
+    `aws cloudformation describe-stacks --stack-name ${kind.stackName} \\`,
+    `  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" \\\n  --output text${region}`,
   ].join("\n");
 }
 
@@ -137,10 +152,11 @@ export interface ConsoleStep {
 }
 
 /** Numbered IAM console walkthrough, mirroring the template's trust and permissions. */
-export function consoleSteps(o: RoleOptions): ConsoleStep[] {
+export function consoleSteps(o: RoleOptions, m: RoleModule = "aws"): ConsoleStep[] {
+  const kind = ROLE_KINDS[m];
   const principal = o.scannerPrincipalArn && !o.scannerPrincipalArn.includes("YOUR_") ? o.scannerPrincipalArn : "<SCANNER_PRINCIPAL_ARN>";
   const account = /^arn:[^:]*:iam::(\d{12}):/.exec(principal)?.[1];
-  const roleName = o.roleName ?? DEFAULT_ROLE_NAME;
+  const roleName = o.roleName ?? kind.defaultRoleName;
   return [
     {
       title: "Open IAM and start a new role",
@@ -179,7 +195,7 @@ export function consoleSteps(o: RoleOptions): ConsoleStep[] {
     {
       title: "Add the permissions policy",
       body: [
-        "On the Permissions tab choose Add permissions → Create inline policy → JSON, replace the editor contents with the permissions policy JSON below, choose Next, name it SightlineReadOnly and choose Create policy.",
+        `On the Permissions tab choose Add permissions → Create inline policy → JSON, replace the editor contents with the permissions policy JSON below, choose Next, name it ${kind.policyName} and choose Create policy.`,
         "Or create it as a customer-managed policy (IAM → Policies → Create policy → JSON) with the same JSON and attach it to the role.",
         ...(o.bedrockInvocationLogBucket ? ["Add the optional Bedrock invocation-logs policy the same way (second JSON below)."] : []),
       ],

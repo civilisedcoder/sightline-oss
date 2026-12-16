@@ -24,6 +24,14 @@ export function AppSidebar() {
   const section = mod ?? PLATFORM_SIDEBAR_NAV;
   const activeHref = activeNavHref(section, pathname);
   const about = useAbout();
+  // Phones and small tablets: the navigation is collapsed behind a Menu button so
+  // the page content starts at the top instead of below a long stack of links.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setMenuOpen(false);
+  }
   const [me, setMe] = useState<{ role: string; email?: string; via?: string } | null>(null);
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -32,10 +40,20 @@ export function AppSidebar() {
       .catch(() => setMe(null));
   }, []);
   return (
-    <aside className="sidebar">
+    <aside className={menuOpen ? "sidebar menu-open" : "sidebar"}>
       <Link href="/app" className="sidebar-brand">
         <Logo />
       </Link>
+      <button
+        type="button"
+        className="sidebar-menu-toggle"
+        aria-expanded={menuOpen}
+        aria-controls="sidebar-nav"
+        onClick={() => setMenuOpen((o) => !o)}
+      >
+        <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span> {menuOpen ? "Close" : "Menu"}
+      </button>
+      <div className="sidebar-body" id="sidebar-nav">
       <ModuleSwitcher current={mod?.id ?? "home"} />
       <nav aria-label={`${section.name} navigation`}>
         <p className="side-heading">{section.name}</p>
@@ -110,6 +128,7 @@ export function AppSidebar() {
           </Link>
         )}
       </div>
-    </aside>
+          </div>
+</aside>
   );
 }

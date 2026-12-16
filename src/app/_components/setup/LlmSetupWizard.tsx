@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BEDROCK_PERMISSION_CATALOGUE, TAG_ACTIVATION_GUIDE } from "@/lib/setup/probes";
 import { BEDROCK_REGIONS, LLM_SETUP_STEPS, LLM_SPEND_SOURCES, isValidRoleArn, validateLlmStep, type LlmSetupPatch, type LlmSetupStep } from "@/lib/setup/state";
 import type { ExplainerInput, LlmSetupApi, LlmSetupStatus } from "./types";
+import { RoleOnboardingOptions } from "./RoleOnboardingOptions";
 import { ProbeTable, RoleArnField, RoleCreationBlock, ScanPhases, WizardErrors, WizardSteps, splitList, useWizard } from "./wizardParts";
 
 const LABELS: Record<LlmSetupStep, string> = { source: "Spend source", connect: "Connect Bedrock", attribution: "Attribution", preferences: "Budget & explainer", scan: "First LLM scan" };
@@ -21,6 +22,7 @@ export function LlmSetupWizard({ api, onFinished, onExit, demo = false }: { api:
   const [budget, setBudget] = useState("");
   const [explainer, setExplainer] = useState<ExplainerInput & { saved?: string }>({ provider: "bedrock" });
   const [phase, setPhase] = useState(-1);
+  const [freshExternalId, setFreshExternalId] = useState<string | null>(null);
   const [w, headingRef] = useWizard(status?.state.step);
 
   useEffect(() => {
@@ -131,14 +133,17 @@ export function LlmSetupWizard({ api, onFinished, onExit, demo = false }: { api:
                     busy={busy}
                     role={status.role}
                     roleLabel="SightlineBedrockReadOnly"
+                    showTerraformDetails={false}
                     onIssue={() =>
                       w.act("external id", async () => {
                         const r = await api.issueExternalId();
+                        setFreshExternalId(r.externalId);
                         await refresh();
                         return r;
                       })
                     }
                   />
+                  {!demo && <RoleOnboardingOptions module="llm" terraform={status.role.terraform} freshExternalId={freshExternalId} hasExternalId={b.hasExternalId} />}
                   <details className="wizard-details">
                     <summary>Exactly what this role can do</summary>
                     <p className="mono small">{status.role.actions.join(", ")}</p>
