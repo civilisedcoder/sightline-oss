@@ -49,7 +49,7 @@
     "@aws-sdk/client-sesv2": "^3.1152.0",
     "@aws-sdk/client-sts": "^3.700.0",
     "@node-saml/node-saml": "^5.2.0",
-    "jose": "^6.2.12",
+    "jose": "^6.3.1",
     "next": "^16.4.6",
     "nodemailer": "^10.3.1",
     "pg": "^8.23.1",
