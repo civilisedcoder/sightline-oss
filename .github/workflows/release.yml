@@ -74,7 +74,7 @@ jobs:
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {if (f) exit} f' CHANGELOG.md > notes.md
           test -s notes.md || echo "See CHANGELOG.md." > notes.md
           printf '\n\nContainer image: `ghcr.io/%s/sightline:%s`\nHelm chart: `oci://ghcr.io/%s/charts/sightline:%s`\nHow to upgrade: [docs/upgrading.md](https://github.com/%s/blob/v%s/docs/upgrading.md)\n' "${GITHUB_REPOSITORY_OWNER}" "$v" "${GITHUB_REPOSITORY_OWNER}" "$v" "${GITHUB_REPOSITORY}" "$v" >> notes.md
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           body_path: notes.md
           prerelease: ${{ contains(github.ref_name, '-') }}
