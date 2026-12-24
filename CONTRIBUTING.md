@@ -52,7 +52,7 @@ npm run test:core         # unit tests, no AWS calls
 
 Generated files have a generator and a `--check` mode in CI: `npm run openapi` (docs/openapi.json, after changing the public API), `npm run permissions-doc` (docs/permissions.md, after changing a role template) and `npx tsx scripts/generate-api-reference.ts` (docs/api-reference.md).
 
-Documentation site: `pip install zensical && npm run docs:site && (cd .docs-site && zensical serve)`. Pages and navigation come from `src/lib/docs/catalog.ts`; add new guides there.
+Documentation site: `pip install zensical && npm run docs:site && (cd .docs-site && zensical serve)`. Pages and navigation come from `src/lib/docs/catalog.ts`; add new guides there. Published docs: [https://signalcost.com/docs/sightline/](https://signalcost.com/docs/sightline/).
 
 Container: `docker build -t sightline .` or `./scripts/quickstart.sh` for the Compose stack. Kubernetes: `helm lint charts/sightline -f charts/sightline/ci/quickstart-values.yaml` and [Deploy on Kubernetes](docs/deploy-kubernetes.md).
 

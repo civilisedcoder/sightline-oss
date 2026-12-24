@@ -265,7 +265,7 @@ export function openApiDocument(serverUrl?: string, opts: { enterprise?: boolean
       license: { name: "AGPL-3.0-only", identifier: "AGPL-3.0-only" },
       description: `Scoped API for FinOps-as-code. Create a key in Admin → API keys and send \`Authorization: Bearer slk_…\`. Scopes: ${API_SCOPES.join(", ")}. Filters use the Sightline filter language (VQL-compatible; validate with POST /api/v1/filters/validate). Write scopes mutate saved reports, virtual tags, budgets, dashboards, notification channels, notification routing rules, custom providers (including FOCUS CSV cost imports) and unit metrics (including their daily values). Nothing here changes AWS, sends a message, creates a share link or evaluates live Cost Explorer data. Channel secrets (webhook URLs, signing secrets, SMTP passwords) are write-only and never returned. Schedule channel IDs may be set on write but are never returned on read. Digest / rate-limit / dedupe stay admin-UI-only. The same keys work with the MCP server at /api/mcp.`,
     },
-    externalDocs: { description: "Sightline documentation", url: "https://github.com/civilisedcoder/sightline-oss/tree/main/docs" },
+    externalDocs: { description: "Sightline documentation", url: "https://signalcost.com/docs/sightline/" },
     ...(serverUrl ? { servers: [{ url: serverUrl }] } : {}),
     tags: TAGS.filter((t) => usedTags.has(t.name)).map(({ name, description }) => ({ name, description })),
     paths,

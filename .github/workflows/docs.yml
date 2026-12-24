@@ -1,5 +1,5 @@
-# Builds the documentation site (Zensical, from docs/ and the in-app catalog) on every PR, and
-# deploys it to GitHub Pages from main once the repository is public and Pages uses GitHub Actions.
+# Builds the documentation site (Zensical, from docs/ and the in-app catalog) on every PR
+# and on main. Published docs are hosted at https://signalcost.com/docs/sightline/.
 name: Docs
 
 on:
@@ -37,23 +37,3 @@ jobs:
       - name: Build (warnings fail the build)
         working-directory: .docs-site
         run: zensical build --strict
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.event_name != 'pull_request' && !github.event.repository.private
-        with:
-          path: .docs-site/site
-
-  deploy:
-    needs: build
-    if: github.event_name != 'pull_request' && !github.event.repository.private
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-        id: deployment

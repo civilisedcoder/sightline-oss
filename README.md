@@ -12,7 +12,7 @@
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539.svg)](docs/openapi.json)
 [![GitHub stars](https://img.shields.io/github/stars/civilisedcoder/sightline-oss?style=social)](https://github.com/civilisedcoder/sightline-oss/stargazers)
 
-[Quickstart](docs/quickstart.md) · [Docs](https://civilisedcoder.github.io/sightline-oss/) · [API explorer](https://civilisedcoder.github.io/sightline-oss/api-explorer/) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/civilisedcoder/sightline-oss/discussions)
+[Quickstart](docs/quickstart.md) · [Docs](https://signalcost.com/docs/sightline/) · [API explorer](https://signalcost.com/docs/sightline/api-explorer) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/civilisedcoder/sightline-oss/discussions)
 
 </div>
 

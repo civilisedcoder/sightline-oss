@@ -2,7 +2,8 @@
  * npm run docs:site — turns docs/ into a static documentation site source in .docs-site/
  * (git-ignored), then build it with Zensical (or MkDocs + Material, same mkdocs.yml):
  *   pip install zensical && npm run docs:site && (cd .docs-site && zensical build)
- * Output: .docs-site/site/. The GitHub Pages workflow runs exactly these steps.
+ * Output: .docs-site/site/. The OSS docs workflow builds this tree as a CI check.
+ * Published docs live at https://signalcost.com/docs/sightline/.
  *
  * - Pages and navigation come from the in-app docs catalog (src/lib/docs/catalog.ts),
  *   so the site, the in-app /docs and the repository never disagree.
@@ -16,7 +17,7 @@ import path from "node:path";
 import { DOCS } from "../../src/lib/docs/catalog";
 
 export const REPO_URL = "https://github.com/civilisedcoder/sightline-oss";
-export const SITE_URL = process.env.DOCS_SITE_URL ?? "https://civilisedcoder.github.io/sightline-oss/";
+export const SITE_URL = process.env.DOCS_SITE_URL ?? "https://signalcost.com/docs/sightline/";
 const OUT = path.resolve(process.env.DOCS_SITE_OUT ?? ".docs-site");
 const SRC = path.join(OUT, "docs");
 
